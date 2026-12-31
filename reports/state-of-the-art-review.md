@@ -42,7 +42,7 @@ To verify each row from a downloaded record, run `jq '.eval_history | map(select
 
 **Gradient filter.** [Grokfast, Table 3](https://arxiv.org/pdf/2405.20233#page=17) measures a different endpoint and its [released task](https://github.com/ironjr/grokfast/blob/93b2248e351d4bb9e4dda8ac32a6999b8970404b/main.py#L73-L129) uses multiplication. Reuse its [MIT-licensed moving average filter](https://github.com/ironjr/grokfast/blob/93b2248e351d4bb9e4dda8ac32a6999b8970404b/grokfast.py#L36-L50) on the reference gradient. Start with decay 0.98 and multiplier 2. Keep AdamW weight decay identical in the control. Measure the filter’s extra time.
 
-**Later candidates.** [Yıldırım, Tables 1 and 4](https://arxiv.org/pdf/2603.05228) motivates spherical normalization, with results varying by task. Its [no-decay notebook](https://github.com/AlperYildirim1/geometric-grokking/blob/main/Final_Modular_No_Decay.ipynb) sets weight decay to 1.0. Resolve the discrepancy before adopting either recipe. Keep random initial embeddings separate from Fourier features, which belong in the task-specific experiments.
+**Later candidates.** [Yıldırım, Tables 1 and 4](https://arxiv.org/pdf/2603.05228) motivate spherical normalization, with results varying by task. Its [no-decay notebook](https://github.com/AlperYildirim1/geometric-grokking/blob/main/Final_Modular_No_Decay.ipynb) sets weight decay to 1.0. Resolve the discrepancy before adopting either recipe. Keep random initial embeddings separate from Fourier features, which belong in the task-specific experiments.
 
 **Transfer from broader benchmarks.** [AlgoPerf v1](https://arxiv.org/pdf/2610.13036) makes Schedule-Free AdamW a candidate if time permits. The [standard implementation](https://github.com/facebookresearch/schedule_free#how-to-use) switches optimizer state for evaluation. Record any evaluation-only switch outside the training timer and evaluate train and validation on the same weights. Neither its leaderboard nor a language-model result predicts the fastest optimizer here.
 
@@ -63,7 +63,7 @@ The table summarizes results reported by each team. Success on one attempt is ca
 | [Skill2Env, Table 1](https://arxiv.org/pdf/2612.31936v1#page=10) | Qwen3.8-27B learned from programmatic outcomes without a supervised warm start. | Terminal-Bench 2.1 rose from 49.4% to 54.1% with DPPO and 58.4% with FlashREINFORCE. Batch sizes, sample counts and objectives differed. |
 | [tokin, Tables 1–2](https://yuanhe.wiki/posts/technical/tokin/) | Pi, Harbor and Slime trained Qwen3.5-35B-A3B with REINFORCE on 48 H200s. | Held-out MiMo success rose from 23.8% to 38.2%. The [0.8B example](https://github.com/open-rollout/tokin/blob/5b51ed431ac8fd9332de88b98ce60300a94d4090/README.md#L29-L60) demonstrates collecting sessions. |
 
-## The closest model and coding setups
+### The closest model and coding setups
 
 **ShopSimulator used real Pi with custom tools.** Its [launcher](https://github.com/Piucente/pi-slime-shopsimulator/blob/3eb68d83e825be1f9212679ba505875b4e26bad4/slime/examples/ShopSimulator/pi_harness.py#L248-L265) replaces built-in tools with a shopping extension. The [training code](https://github.com/Piucente/pi-slime-shopsimulator/blob/3eb68d83e825be1f9212679ba505875b4e26bad4/slime/examples/ShopSimulator/generate.py#L80-L136) groups fragments by candidate, checks that their rewards agree and computes one relative score per candidate. This is a useful model for the matched interface. Experiment 1 keeps Pi’s own editing tools.
 
