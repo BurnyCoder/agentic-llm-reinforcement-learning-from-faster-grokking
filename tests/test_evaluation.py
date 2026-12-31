@@ -50,15 +50,21 @@ def test_missing_duplicate_and_bad_data():
 
 
 def test_clock_recovery():
-    now = [0]
-    clock = Clock(tick=lambda: now[0])
-    with clock.training():
-        now[0] += 15_000_000_000
-    now[0] += 65_000_000_000
-    resumed = Clock(clock.ns, tick=lambda: now[0])
-    with resumed.training():
-        now[0] += 30_000_000_000
-    assert resumed.seconds == 45 and now[0] == 110_000_000_000
+    """Include waits during training. Exclude evaluation, inference and pipe delays."""
+    unit = 1_000_000_000
+    clock = Clock()
+    clock.add(0, unit, 16 * unit, 17 * unit)
+    resumed = Clock(clock.ns)
+    resumed.add(80 * unit, 81 * unit, 111 * unit, 112 * unit)
+    assert resumed.seconds == 45
+
+
+@pytest.mark.parametrize("begin,end", [(9, 15), (10, 21), (11, 11), (12, 11), (10.0, 15), (10, True)])
+def test_invalid_worker_interval_is_never_charged(begin, end):
+    clock = Clock()
+    with pytest.raises(ValueError):
+        clock.add(10, begin, end, 20)
+    assert clock.ns == 0
 
 
 def test_paired_estimate():

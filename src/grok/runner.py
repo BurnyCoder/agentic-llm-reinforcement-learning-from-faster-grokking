@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 import threading
-from time import monotonic
+from time import monotonic, monotonic_ns
 from contextlib import contextmanager
 
 from .evaluation import Clock, Gate
@@ -108,6 +108,24 @@ def calibration_budget(samples):
     return math.ceil(200 * statistics.median(samples))
 
 
+def train_interval(request, steps, clock):
+    """Audit the worker interval against the host request and retain both durations."""
+    sent = monotonic_ns()
+    result = request(op="train", steps=steps)
+    received = monotonic_ns()
+    if set(result) != {"loss", "peak_mib", "begin_ns", "end_ns"} or any(
+        type(result[k]) not in (int, float) or not math.isfinite(result[k]) for k in ("loss", "peak_mib")
+    ):
+        raise CandidateError("Invalid training response")
+    begin, end = result["begin_ns"], result["end_ns"]
+    try:
+        clock.add(sent, begin, end, received)
+    except ValueError as exc:
+        raise CandidateError(str(exc)) from exc
+    return dict(loss=result["loss"], peak_mib=result["peak_mib"],
+                training_ns=end - begin, round_trip_ns=received - sent)
+
+
 def run_method(source, split_seed, init_seed, budget, log, *, target="generalization",
                interval=25, max_updates=None, phase="score"):
     """Time full-batch updates only. Host grades a mixed permutation of both splits."""
@@ -143,24 +161,15 @@ def run_method(source, split_seed, init_seed, budget, log, *, target="generaliza
             if max_updates is not None and steps >= max_updates:
                 # A development observation horizon never becomes a hidden score.
                 return None
-            # The worker acknowledges only after CUDA synchronization. The very short
-            # local command and acknowledgement are within the measured interval.
-            with clock.training():
-                result = request(op="train", steps=interval)
-            if set(result) != {"loss","peak_mib"} or any(
-                type(value) not in (int,float) or not math.isfinite(value) for value in result.values()
-            ):
-                raise CandidateError("Invalid training response")
-            stats = result
+            stats = train_interval(request, interval, clock)
             steps += interval
 
 
 def calibrate(log):
-    """Warmup uses a separate worker. Do not retain warmup weights or RNG state."""
+    """Each worker discards 25 updates before constructing the measured state."""
     for attempt in range(2):
         durations = []
         for seed in range(1001,1004):
-            run_method(REFERENCE, seed, seed+100, 120, log, max_updates=25, phase="warmup")
             measured = []
             def record(event,**fields):
                 measured.append(fields["seconds"])

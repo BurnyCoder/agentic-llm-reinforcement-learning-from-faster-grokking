@@ -1,4 +1,4 @@
-"""CUDA worker. The parent owns time, validation labels, scores and process limits.
+"""CUDA worker. The parent checks time bounds and owns validation labels, scores and limits.
 
 Launch as a script beside the proposed method inside the isolated work directory.
 The method shares this process. Copies protect against ordinary stateful evaluation,
@@ -6,12 +6,14 @@ but a hostile Python module could still alter global state or the reply stream.
 """
 
 import copy
+import gc
 import json
 import random
 import sys
 from contextlib import redirect_stdout
 from importlib import util
 from pathlib import Path
+from time import monotonic_ns
 
 import numpy as np
 import torch
@@ -59,10 +61,33 @@ def predict(model, rows):
         np.random.set_state(np_state)
 
 
-def reply(stream, record):
-    """Finish work on every stream before the host may stop the clock."""
+def fresh_state(initial):
+    """Recreate all method, data and optimizer state from the host's immutable input."""
+    seed_streams(initial["seed"])
+    method = load_method()
+    x = torch.tensor(initial["x"], dtype=torch.long, device="cuda")
+    y = torch.tensor(initial["y"], dtype=torch.long, device="cuda")
+    model = method.build().to("cuda")
+    opt, scheduler = method.optimizer(model)
+    return method, model, opt, scheduler, x, y
+
+
+def train(method, model, opt, scheduler, x, y, steps):
+    """Measure full-batch learning, excluding command parsing and result transport."""
+    check_steps(steps)
+    # Drain preceding work first. Charge the wait for this block's GPU work at the end.
     # https://docs.pytorch.org/docs/2.16/generated/torch.cuda.synchronize.html
     torch.cuda.synchronize()
+    begin = monotonic_ns()
+    model.train()
+    for _ in range(steps):
+        loss = method.step(model, opt, scheduler, x, y)
+    torch.cuda.synchronize()
+    return loss, begin, monotonic_ns()
+
+
+def reply(stream, record):
+    """Never include serialization or a blocked write in the charged duration."""
     print(json.dumps(record, allow_nan=False, separators=(",", ":")), file=stream, flush=True)
 
 
@@ -75,29 +100,30 @@ def serve(stream):
         raise RuntimeError("local CUDA is required")
     torch.cuda.set_device(0)
     torch.set_float32_matmul_precision("highest")
-    seed_streams(initial["seed"])
-    method = load_method()
-    x = torch.tensor(initial["x"], dtype=torch.long, device="cuda")
-    y = torch.tensor(initial["y"], dtype=torch.long, device="cuda")
-    model = method.build().to("cuda")
-    opt, scheduler = method.optimizer(model)
+    # Warm the same CUDA context on a disposable copy. Reload the module, seed
+    # streams and tensors so warmup cannot advance the scored optimizer.
+    train(*fresh_state(initial), 25)
+    del sys.modules["method"]
+    gc.collect()
+    torch.cuda.reset_peak_memory_stats()
+    state = fresh_state(initial)
+    torch.cuda.synchronize()
     reply(stream, {"ready": True})
 
     for line in sys.stdin:
         command = json.loads(line)
         match command["op"]:
             case "predict":
-                reply(stream, predict(model, command["x"]))
+                result = predict(state[1], command["x"])
+                torch.cuda.synchronize()
+                reply(stream, result)
             case "train":
-                check_steps(command["steps"])
-                model.train()
-                for _ in range(command["steps"]):
-                    loss = method.step(model, opt, scheduler, x, y)
+                loss, begin, end = train(*state, command["steps"])
                 if loss.ndim != 0 or loss.requires_grad or not loss.is_cuda:
                     raise ValueError("step must return a detached CUDA scalar")
-                # This is the worker's lifetime PyTorch allocation peak in MiB.
+                # This is the post-warmup PyTorch allocation peak in MiB.
                 peak = torch.cuda.max_memory_allocated() / (1 << 20)
-                reply(stream, {"loss": loss.item(), "peak_mib": peak})
+                reply(stream, dict(loss=loss.item(), peak_mib=peak, begin_ns=begin, end_ns=end))
             case "quit":
                 return
             case _:

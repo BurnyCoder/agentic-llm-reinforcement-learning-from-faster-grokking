@@ -17,6 +17,21 @@ def test_invalid_training_counts(steps):
         worker.check_steps(steps)
 
 
+def test_worker_places_timestamps_between_input_and_output(monkeypatch):
+    """Check that the measured interval includes completion of queued CUDA work."""
+    from unittest.mock import Mock
+
+    events = []
+    monkeypatch.setattr(worker.torch.cuda, "synchronize", lambda: events.append("sync"))
+    monkeypatch.setattr(worker, "monotonic_ns", lambda: events.append("tick") or len(events))
+    model, method = Mock(), Mock()
+    model.train.side_effect = lambda: events.append("train")
+    method.step.side_effect = lambda *args: events.append("step")
+    _, begin, end = worker.train(method, model, None, None, None, None, 2)
+    assert events == ["sync", "tick", "train", "step", "step", "sync", "tick"]
+    assert (begin, end) == (2, 7)
+
+
 @pytest.mark.gpu
 def test_cuda_worker_protocol():
     """A complete local CUDA conversation uses only the project's original method."""
@@ -35,6 +50,19 @@ def test_cuda_worker_protocol():
     assert ready == {"ready": True}
     assert first == repeated
     assert trained["peak_mib"] > 0 and trained["loss"] > 0
+    assert 0 < trained["begin_ns"] < trained["end_ns"]
+    # Compare against a separately seeded cold start. A leaked warmup would
+    # have changed both Adam's state and the learning-rate schedule.
+    from grok.task import method
+    import torch
+
+    worker.seed_streams(commands[0]["seed"])
+    model = method.build().to("cuda")
+    opt, scheduler = method.optimizer(model)
+    x, y = (torch.tensor(commands[0][key], device="cuda") for key in ("x", "y"))
+    for _ in range(2):
+        loss = method.step(model, opt, scheduler, x, y)
+    assert trained["loss"] == pytest.approx(loss.item(), abs=1e-5)
     for prediction in (first, final):
         assert len(prediction["predictions"]) == 2
         assert all(0 <= n < 114 for n in prediction["predictions"])

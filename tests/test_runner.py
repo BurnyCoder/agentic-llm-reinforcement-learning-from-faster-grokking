@@ -17,6 +17,23 @@ def test_extrapolate_and_reject_drift():
         calibration_budget([.5,.9,.7])
 
 
+def test_training_only_excludes_enclosing_request(monkeypatch):
+    """A synthetic 50 ns round trip contains 30 ns of charged work."""
+    from grok import runner
+    clock = runner.Clock()
+    monkeypatch.setattr(runner, "monotonic_ns", iter([100, 150, 200, 250]).__next__)
+
+    def request(op, steps):
+        assert (op, steps) == ("train", 25)
+        return dict(begin_ns=110, end_ns=140, loss=1., peak_mib=2.)
+
+    stats = runner.train_interval(request, 25, clock)
+    assert clock.ns == 30 and stats["round_trip_ns"] == 50 and stats["training_ns"] == 30
+    with pytest.raises(runner.CandidateError):
+        runner.train_interval(request, 25, clock)
+    assert clock.ns == 30
+
+
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux namespaces required")
 def test_sandbox(tmp_path, monkeypatch):
     import subprocess

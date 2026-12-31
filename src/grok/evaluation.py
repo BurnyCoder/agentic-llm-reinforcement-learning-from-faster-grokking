@@ -1,8 +1,6 @@
 """Trusted time and hit rules. Keep this module outside candidate execution."""
 import math
-from contextlib import contextmanager
 from dataclasses import dataclass
-from time import perf_counter_ns
 
 
 @dataclass(frozen=True)
@@ -23,27 +21,24 @@ def outcome(status, seconds, budget):
     return Outcome(status, seconds, cost, 1 - cost/budget)
 
 
+@dataclass
 class Clock:
-    """Only enter after a worker barrier. Leave after its final CUDA synchronization."""
-    def __init__(self, ns=0, tick=perf_counter_ns):
-        self.ns, self.tick, self.active = ns, tick, False
+    """Accumulate only synchronized work inside each synchronous host request."""
+    ns: int = 0
 
     @property
     def seconds(self):
         return self.ns / 1e9
 
-    @contextmanager
-    def training(self):
-        """Use a monotonic wall clock. https://docs.python.org/3/library/time.html"""
-        if self.active:
-            raise RuntimeError("Nested timing")
-        self.active = True
-        start = self.tick()
-        try:
-            yield
-        finally:
-            self.ns += self.tick() - start
-            self.active = False
+    def add(self, sent, begin, end, received):
+        """Check endpoints on the shared Linux monotonic clock before summing nanoseconds.
+
+        See https://docs.python.org/3/library/time.html#time.monotonic_ns
+        """
+        if (any(type(t) is not int for t in (sent, begin, end, received))
+                or not sent <= begin < end <= received):
+            raise ValueError("Invalid training interval outside host request")
+        self.ns += end - begin
 
 
 class Gate:
