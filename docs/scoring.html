@@ -1,0 +1,72 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comparing scoring rules</title>
+<style>:root{--foreground:#192b44;--viz-series-1:#1266c5;--viz-series-2:#b54518;--font-size-base:16px}body{max-width:680px;margin:5% auto;padding:16px;font:16px/1.5 system-ui;color:var(--foreground)}select{padding:9px;font:inherit;max-width:100%}table{width:100%;text-align:left}td,th{padding:7px;border-bottom:1px solid #ccd9e9}.text-end{text-align:right}.sr-only{position:absolute;clip-path:inset(100%)}</style>
+<div id="grokking-examples">
+  <style>
+    #grokking-examples {display:grid; gap:14px; container-type:inline-size}
+    #grokking-examples .observations {display:grid; gap:6px; grid-template-columns:repeat(5,minmax(0,1fr)); font-variant-numeric:tabular-nums}
+    #grokking-examples .observation {display:grid; gap:4px; text-align:center; min-width:0}
+    #grokking-examples .pair {display:flex; align-items:end; justify-content:center; height:88px; gap:3px; background:color-mix(in srgb,var(--foreground) 4%,transparent); border-radius:5px 5px 0 0}
+    #grokking-examples .column {width:27%; border-radius:2px 2px 0 0}
+    #grokking-examples .train {background:var(--viz-series-1)}
+    #grokking-examples .validation {background:var(--viz-series-2)}
+    #grokking-examples .key {display:inline-block;width:9px;height:9px;border-radius:2px;margin-inline-end:5px}
+    #grokking-examples .keyline {display:flex;flex-wrap:wrap;gap:6px 16px}
+    #grokking-examples .values {display:flex;justify-content:center;gap:4px 10px;flex-wrap:wrap}
+    #grokking-examples .values span {white-space:nowrap}
+    #grokking-examples .insight {font-size:var(--font-size-base);line-height:1.45}
+    @container (max-width:480px) { #grokking-examples .values {display:grid;gap:1px} }
+  </style>
+  <div>
+    <h3>One run, three scoring rules</h3>
+    <span class="text-small text-muted">Illustrative data · Selected checks · 100 s deadline</span>
+  </div>
+  <div class="viz-controls">
+    <label class="form-label">Training pattern
+      <select class="form-select" id="grokking-case">
+        <option value="delayed">Memorization, then generalization</option>
+        <option value="dip">Early success, then a dip</option>
+        <option value="direct">Immediate generalization</option>
+        <option value="miss">No crossing by the deadline</option>
+      </select>
+    </label>
+  </div>
+  <div class="keyline text-small">
+    <span><i class="key train"></i>Training accuracy</span>
+    <span><i class="key validation"></i>Validation accuracy</span>
+    <span class="text-muted">Scale 0–100%</span>
+  </div>
+  <div class="observations text-small"></div>
+  <div aria-live="polite">
+    <table class="table table-sm">
+      <thead><tr><th>Target</th><th class="text-end">Finish</th><th class="text-end">Reward</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="insight"></div>
+  </div>
+  <script>
+    (function(){
+      const root=document.getElementById('grokking-examples');
+      const select=root.querySelector('select');
+      const examples={
+        dip:{train:[99.5,99.8,100,100,100],valid:[99.1,98.9,99,99.2,99.4],end:['15 s','Miss','75 s'],score:['0.85','0.00','0.25'],note:'The dip at 30 s breaks the streak. Three checks qualify from 45 s through 75 s.'},
+        direct:{train:[99.1,99.4,99.8,100,100],valid:[99,99.2,99.5,99.7,100],end:['15 s','Miss','45 s'],score:['0.85','0.00','0.55'],note:'Both sets reach 99% together. No earlier check shows the required gap.'},
+        delayed:{train:[99,99.8,100,100,100],valid:[10,72,99,99.1,99.9],end:['45 s','45 s','75 s'],score:['0.55','0.55','0.25'],note:'At 15 s, training is at 99% while validation is at 10%. The first 99% validation result comes at 45 s.'},
+        miss:{train:[99,100,100,100,100],valid:[3,7,24,55,98.9],end:['Miss','Miss','Miss'],score:['0.00','0.00','0.00'],note:'Training accuracy is high, but validation stays below 99% through the deadline.'}
+      };
+      function show(key){
+        const k=Object.prototype.hasOwnProperty.call(examples,key)?key:'delayed';
+        select.value=k;
+        const sample=examples[k];
+        const times=k==='miss'?[30,45,60,75,90]:[15,30,45,60,75];
+        root.querySelector('.observations').innerHTML=times.map((time,i)=>{
+          const a=sample.train[i],b=sample.valid[i];
+          return '<div class="observation"><div class="pair" aria-hidden="true"><div class="column train" style="height:'+a+'%"></div><div class="column validation" style="height:'+b+'%"></div></div><strong>'+time+' s</strong><div class="values"><span><i class="key train"></i><span class="sr-only">Training </span>'+a+'%</span><span><i class="key validation"></i><span class="sr-only">Validation </span>'+b+'%</span></div></div>';
+        }).join('');
+        root.querySelector('tbody').innerHTML=['First 99%','Grokking','Three checks ≥99%'].map((name,i)=>'<tr><td>'+name+'</td><td class="text-end">'+sample.end[i]+'</td><td class="text-end">'+sample.score[i]+'</td></tr>').join('');
+        root.querySelector('.insight').textContent=sample.note;
+      }
+      show('delayed');
+      select.addEventListener('change',()=>show(select.value));
+    })();
+  </script>
+</div>
