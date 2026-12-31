@@ -1,4 +1,6 @@
-# Progress · registration
+# Progress · Experiment 1 implementation
+
+The [development pilot](../docs/reproduction.md), [training monitor](../docs/index.html), [protocol paper](paper.pdf) and tests are ready for release. The first checks cover controlled tool calls, worker isolation and numerical parity. Candidate execution and policy learning remain unverified. No formal run has started.
 
 No models trained or evaluated. All 52 IDs pending. Each of four columns has 13 pending, each harness 26 pending. Both native and matched comparisons have zero complete pairs. Experiment 1 is first. See the [run matrix](runs.md).
 

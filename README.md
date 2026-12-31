@@ -6,6 +6,21 @@ The agent inspects code, edits it, runs development trials and submits one metho
 
 **Stage** · [Run status and resources](reports/progress.md) · [Preregistration](reports/preregistration.md) · [Plan](reports/plan.md) · [Implementation gates](reports/implementation.md) · [Scoring examples](docs/scoring.html)
 
+[Read the protocol paper](reports/paper.pdf) · [Open the dashboard](https://burnycoder.github.io/agentic-llm-reinforcement-learning-from-faster-grokking/) · [Reproduce the pilot](docs/reproduction.md) · [Research archive](https://huggingface.co/collections/BurnyCoder/agentic-rl-for-faster-grokking-6b36ebb1c0115c85f6f7bf03)
+
+```mermaid
+flowchart LR
+  Q[Qwen3.5 + LoRA] --> P[Pi coding session]
+  P --> F[Edit method.py]
+  F --> D[Development split]
+  D -->|Trial feedback| P
+  F -->|Submit once| A[Review frozen code]
+  A --> T[Fresh CUDA transformer]
+  T -->|Predictions| V[Host scores validation]
+  V -->|Time reward across four sessions| U[One adapter update if rewards differ]
+  U --> Q
+```
+
 ## What would show learning?
 
 Experiment 1 compares a trained and frozen [Qwen3.5](https://huggingface.co/Qwen/Qwen3.5-2B) inside [Pi](https://pi.dev/) using equal search budgets. They edit code between runs using general-purpose methods. For a held-out pair of episodes, subtract the trained policy's capped transformer seconds from the frozen policy's. Count failures at the full cap and show the failed attempts. A shorter time in successful trials alone could conceal more failures.
@@ -37,7 +52,15 @@ Read down each column before moving right. The [ledger](reports/runs.md) defines
 * The [literature review](reports/literature-review.md) traces the task to [Nanda et al.](https://arxiv.org/abs/2301.05217). We follow their one-layer model, four attention heads, 128 hidden dimensions, 512 ReLU units, 30% random training split and full-batch AdamW.
 * The [state-of-the-art review](reports/state-of-the-art-review.md) motivates comparisons to tuned optimizers, random search, a fixed patch and stronger published methods. The [methods review](reports/standardized-methods-review.md) lists the controls for leakage, timing and selection.
 * [Pi training evidence](reports/pi-evidence.md) and [Hugging Face’s study](https://huggingface.co/blog/harness-adapters-at-scale) motivate a separate low-rank adapter per agent. Generate four sessions on unchanged weights. Subtract their mean reward and update the policy from its own sampled actions. Exclude observations from the direct loss.
-* Start with Linux or WSL 2, the local CUDA GPU, Python 3.12 and [uv](https://docs.astral.sh/uv/). Run `uv sync --frozen --python 3.12` and copy `.env.example` to an ignored `.env` with a local shared model cache. The registration commit contains the study design. Subsequent implementation releases supply commands, tests and measured progress.
+* Start with WSL 2, a local CUDA GPU, Python 3.12, [uv](https://docs.astral.sh/uv/) and Node. The [setup and test guide](docs/reproduction.md) covers the pinned environment and the local prompt and accuracy monitor. The public site reads only released data.
+
+## What runs today
+
+The [development entry point](src/grok/__main__.py) targets the first cell. It measures the time allowance on discarded development runs, then attempts a group of four Pi sessions. Each starts from a clean file. The [worker](src/grok/task/worker.py) measures synchronized training segments inside the evaluator's bounds. The scorer excludes message handling, validation, initialization, discarded warmup, Qwen and Pi. These timings depend on the machine. One group can produce no update if all rewards tie.
+
+An [admission check](src/grok/pilot.py) automatically accepts only the reference program and structurally equivalent changes to bounded AdamW settings. Other code is preserved for review by digest. Record a decision and its rationale in the matching local `.review` file with `accept` or `reject` on line one. Inspect the training path, state changes, labels, task knowledge and timing first. Never automatically approve arbitrary Python. Isolation and timing checks cannot independently prove eligibility. Running the same command resumes completed slots and frozen submissions. A pause during a development tool call restarts that unfinished session from its seed.
+
+The other cells are registered. Their live interventions, knowledge-specific admission rules, journal and formal evaluation are pending.
 
 ## Work remaining
 

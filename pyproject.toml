@@ -16,3 +16,10 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+markers = ["gpu: executes models on the local CUDA GPU after release"]
+
+[tool.ruff]
+line-length = 108
