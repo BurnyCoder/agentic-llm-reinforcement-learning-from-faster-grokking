@@ -27,8 +27,28 @@ def normalize(messages):
     return out
 
 
+def _argument(name, key, value):
+    """Restore structured Pi arguments without parsing code strings as JSON."""
+    # Native schemas at https://github.com/earendil-works/pi/blob/145f6b3a1f9239e82e587ad60a17290227ae1b55/packages/coding-agent/src/core/tools/edit.ts#L18-L35
+    # and https://github.com/earendil-works/pi/blob/145f6b3a1f9239e82e587ad60a17290227ae1b55/packages/coding-agent/src/core/tools/read.ts#L12-L16
+    try:
+        if name == "edit" and key == "edits":
+            edits = json.loads(value)
+            if isinstance(edits, list) and all(
+                isinstance(edit, dict) and all(isinstance(v, str) for v in edit.values())
+                for edit in edits
+            ):
+                return edits
+        if name == "read" and key in ("offset", "limit"):
+            return int(value)
+    except (ValueError, RecursionError):
+        # Preserve malformed output for Pi's tool validation and agent feedback.
+        pass
+    return value
+
+
 def parse(raw, turn):
-    """Accept only complete Qwen XML tool calls. The pilot has string parameters."""
+    """Convert complete Qwen XML calls to the argument types expected by each tool."""
     result = dict(role="assistant",content=raw)
     calls = []
     for name, body in re.findall(
@@ -36,7 +56,7 @@ def parse(raw, turn):
     ):
         args = {}
         for key,value in re.findall(r"<parameter=(\w+)>(.*?)</parameter>",body,re.S):
-            args[key] = value.removeprefix("\n").removesuffix("\n")
+            args[key] = _argument(name, key, value.removeprefix("\n").removesuffix("\n"))
         calls.append(dict(type="function",id=f"call_{turn}_{len(calls)}",
                           function=dict(name=name,arguments=json.dumps(args))))
     if calls:

@@ -104,6 +104,10 @@ async function run(home, config, state) {
       settingsManager, resourceLoader, tools: names, customTools,
     });
     session = created.session;
+    // A native edit reads then writes. A later submit in the same turn must
+    // wait for both operations, just as it does in the custom Python loop.
+    // https://github.com/earendil-works/pi/blob/145f6b3a1f9239e82e587ad60a17290227ae1b55/packages/agent/src/agent-loop.ts#L489-L496
+    session.agent.toolExecution = "sequential";
     if (created.modelFallbackMessage || session.model?.provider !== "local" ||
         session.model.id !== config.model || session.model.baseUrl !== config.baseUrl ||
         JSON.stringify(session.getActiveToolNames()) !== JSON.stringify(names)) {
