@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Faster grokking · Hypercurious Lab</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <nav class="wrap" aria-label="Study">
+      <a class="brand" href="#study">
+        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+          <circle cx="15" cy="15" r="13" fill="#2045db"/>
+          <path d="M5 18h6l6-12v18l5-12h4" fill="none" stroke="white" stroke-width="2.2"/>
+        </svg>Hypercurious Lab
+      </a>
+      <a href="#matrix">Experiments</a><a href="#monitor">Monitor</a><a href="scoring.html">Scoring ↗</a>
+      <span class="pill" id="source" role="status">Reading study data</span>
+    </nav>
+  </header>
+  <main class="wrap" id="study">
+    <noscript>Enable JavaScript for the experiment browser and training monitor.</noscript>
+    <p id="warning" hidden role="alert"></p>
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <div class="eyebrow">Machine learning research &nbsp; / &nbsp; Qwen3.5</div>
+        <h1 id="title">Faster grokking</h1>
+        <p>Can a coding agent learn to train a transformer faster? We reward only the seconds
+          the transformer spends training to reach 99% validation accuracy.</p>
+        <div class="inline">
+          <a class="action" href="#matrix">Explore the study ↓</a>
+          <a class="under" href="scoring.html">Try the scoring rules ↗</a>
+        </div>
+      </div>
+      <!-- This dial shows the task's ground truth. It never uses model measurements. -->
+      <aside class="dial">
+        <div>
+          <div class="eyebrow">Try modular addition</div>
+          <output id="sum" for="first second" aria-live="polite">75 + 60 ≡ 22</output>
+          <p>Wrap around at 113. Move either operand to see the correct answer.</p>
+          <label>First<input id="first" type="range" min="0" max="112" value="75"></label>
+          <label>Second<input id="second" type="range" min="0" max="112" value="60"></label>
+        </div>
+        <svg viewBox="0 0 200 200" id="clock" aria-hidden="true"></svg>
+      </aside>
+    </section>
+    <section id="matrix" aria-labelledby="matrix-title">
+      <div class="heading">
+        <div><div class="eyebrow">01 &nbsp; / &nbsp; Research design</div><h2 id="matrix-title">Experiment explorer</h2></div>
+        <div class="summary"><strong id="complete">—</strong> complete <span id="pairs"></span></div>
+      </div>
+      <p class="note">Select an ID to inspect its objective and measurements. Each column uses independently trained
+        agents. Native runs keep the harness’s own interface. Matched runs share the same prompts and tools.</p>
+      <form class="filters" id="filters">
+        <label>Harness<select id="harness"><option value="">All harnesses</option><option>Pi</option><option>Python</option></select></label>
+        <label>Knowledge<select id="knowledge"><option value="">All methods</option><option>General-purpose</option><option>Task-specific</option><option>Unrestricted</option></select></label>
+        <label>Edits<select id="timing"><option value="">Either timing</option><option>Between runs</option><option>During training</option></select></label>
+        <label>Objective<select id="target"><option value="">All targets</option><option>Generalization</option><option>Grokking</option><option>Three checks</option></select></label>
+        <button id="reset" type="button">Reset</button>
+        <span id="count" aria-live="polite"></span>
+      </form>
+      <div class="explorer">
+        <div class="matrix">
+          <div class="scroll">
+            <table aria-label="Choose an experiment">
+              <thead id="head"></thead><tbody id="grid"></tbody>
+            </table>
+          </div>
+          <p id="empty-grid" hidden>No experiments match these filters. Try another combination or reset.</p>
+          <div class="legend"><span>Pending</span><span>Recorded</span><span>Complete</span><span>Selected</span></div>
+        </div>
+        <article class="card selected" aria-labelledby="selection">
+          <div class="inline"><div class="eyebrow" id="number"></div><span class="pill" id="state"></span></div>
+          <h3 id="selection">Choose an experiment</h3>
+          <p id="definition"></p>
+          <dl id="spec"></dl>
+          <p id="scope"></p>
+          <div class="actions">
+            <a class="action" href="#monitor">Inspect measurements ↓</a>
+            <button type="button" id="pair">View paired harness</button>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section id="monitor" aria-labelledby="monitor-title">
+      <div class="heading">
+        <div><div class="eyebrow">02 &nbsp; / &nbsp; Training evidence</div><h2 id="monitor-title">Measurements</h2></div>
+        <div class="inline">
+          <button type="button" id="follow" hidden>Follow latest</button>
+          <button type="button" id="pause" hidden>Pause updates</button>
+          <a class="under" href="#matrix">Choose experiment ↑</a>
+        </div>
+      </div>
+      <p class="note" id="context" aria-live="polite"></p>
+      <div id="metrics"></div>
+      <div class="card plots">
+        <div class="heading">
+          <h3>Learning curves</h3>
+          <div class="tabs" role="group" aria-label="Plot">
+            <button type="button" aria-pressed="true" data-chart="accuracy">Accuracy</button>
+            <button type="button" aria-pressed="false" data-chart="loss">Loss</button>
+            <button type="button" aria-pressed="false" data-chart="reward">Reward</button>
+          </div>
+        </div>
+        <div id="plot"></div>
+        <details id="numbers"><summary>View observations as a table</summary><div class="scroll" id="points"></div></details>
+      </div>
+      <aside class="card" id="stream" hidden>
+        <div class="heading"><h3>Local session log</h3><span class="pill">Visible only on this device</span></div>
+        <p id="loader" class="note"></p>
+        <div class="inline">
+          <label>Event type <select id="type"><option value="">All events</option><option>prompt</option>
+            <option>response</option><option>loading</option><option>snapshot</option><option>outcome</option></select></label>
+          <span id="log-count"></span>
+        </div>
+        <div class="trace">
+          <div id="timeline" aria-label="Recorded events"></div>
+          <pre id="payload" tabindex="0" aria-label="Full event record"></pre>
+        </div>
+      </aside>
+    </section>
+    <footer><span>Hypercurious Lab &nbsp; / &nbsp; Modular addition</span><a href="#study">Back to top ↑</a></footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,139 @@
+/* Typography and controls use system resources so the monitor never fetches a font off device. */
+:root {
+  --paper: #f7f8fb; --line: #dce1ea; --ink: #17213a; --muted: #51607a;
+  --blue: #2045db; --teal: #006f62; --orange: #ae4c16; --cloud: #edf2ff;
+  color: var(--ink); background: var(--paper); font: 16px/1.5 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums; scroll-padding-top: 20px;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, p, h1, h2, h3, figure, dl, dd { margin: 0 }
+button, select, input { font: inherit; color: inherit; cursor: pointer }
+button, select, .action {
+  display: inline-flex; align-items: center; justify-content: center; border: 1px solid #acb7cb;
+  background: white; border-radius: 8px; padding: 8px 13px; font-size: .88rem; font-weight: 600;
+}
+button:hover, select:hover { background: var(--cloud); border-color: var(--blue) }
+a { text-decoration: none; color: inherit }
+a:hover { color: var(--blue) }
+:focus-visible { outline: 3px solid #bd5500; outline-offset: 3px }
+.wrap { width: min(1190px, 92%); margin: auto }
+.inline, nav, .brand, .heading, footer, .legend, .filters, .tabs {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 14px;
+}
+header { background: white; border-bottom: 1px solid var(--line) }
+nav { min-height: 72px; padding: 14px 0; gap: 26px; font-size: .9rem; font-weight: 550 }
+.brand { gap: 10px; margin-right: auto; font-size: 1.05rem; font-weight: 750; letter-spacing: -.03em }
+.pill {
+  font-size: .75rem; background: #e9edfa; color: #233976; border-radius: 20px; font-weight: 650;
+  padding: 5px 11px; display: inline-block;
+}
+.pill.live { background: #dcf4ea; color: #095d50 }
+#warning { color: #862707; background: #ffe8d9; padding: 12px }
+.eyebrow, label, thead th, dt, .summary, .legend, #count, #log-count {
+  color: var(--muted); font-size: .79rem; font-weight: 600;
+}
+.eyebrow { color: var(--blue); font-size: .72rem; font-weight: 750; text-transform: uppercase; letter-spacing: .13em }
+h1, h2, h3 { line-height: 1.1; font-weight: 720; letter-spacing: -.045em; overflow-wrap: anywhere }
+h1 { margin-top: 14px; font-size: clamp(2.6rem, 5.3vw, 4.7rem); letter-spacing: -.065em }
+h2 { font-size: clamp(1.7rem, 3vw, 2.45rem); margin-top: 9px }
+h3 { font-size: 1.45rem }
+.hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 5%; align-items: center; padding: 50px 0 }
+.hero > div > p { font-size: 1.07rem; max-width: 57ch; margin: 17px 0 24px; color: var(--muted) }
+.action { background: var(--blue); border-color: var(--blue); color: white; padding: 11px 16px }
+.action:hover { background: #102a9f; color: white }
+.under { font-size: .89rem; color: var(--blue); font-weight: 600; text-decoration: underline; text-underline-offset: 4px }
+.dial {
+  display: grid; grid-template-columns: 1fr 44%; gap: 2%; align-items: center;
+  background: #111f44; color: white; padding: 26px; border-radius: 20px;
+}
+.dial .eyebrow { color: #90e7d4 }
+.dial p { font-size: .85rem; margin-bottom: 15px; color: #d3dcf9 }
+.dial label { color: white; display: grid; grid-template-columns: 55px 1fr; margin-top: 9px }
+.dial input { min-width: 0; width: 100%; margin: 0; accent-color: #9af4d6 }
+#second { accent-color: #ffc286 }
+#sum { display: block; font-size: clamp(1.2rem, 2vw, 1.7rem); font-weight: 620; margin: 10px 0 4px }
+#clock { width: 100%; height: auto }
+#matrix, #monitor { border-top: 1px solid var(--line); padding: 38px 0 48px }
+.heading, footer { justify-content: space-between }
+.summary strong { font-size: 1rem; color: var(--ink) }
+#pairs { display: block; margin-top: 4px }
+.note { font-size: .94rem; color: var(--muted); margin: 13px 0 22px; max-width: 86ch }
+.filters { align-items: end; margin: 22px 0 16px; gap: 12px }
+.filters label { display: grid; gap: 5px }
+select { color: var(--ink); padding: 8px; height: 39px }
+#count { margin: auto 0 10px auto }
+.explorer { display: grid; grid-template-columns: minmax(0, 1.95fr) minmax(300px, 1fr); align-items: start; gap: 20px }
+.matrix, .card, #metrics { background: white; border: 1px solid var(--line); border-radius: 16px; overflow: hidden }
+.card { padding: clamp(16px, 2.3vw, 29px) }
+.scroll { overflow: auto }
+table { border-collapse: collapse; width: 100%; text-align: left; font-size: .87rem }
+th, td { padding: 8px 10px; border-bottom: 1px solid #e8ebf3 }
+th:first-child, td:first-child { padding-left: 18px }
+thead th { background: #f1f3f9; padding-block: 13px }
+tbody th { font-weight: 590 }
+.matrix td, .matrix thead th:not(:first-child) { text-align: center }
+.matrix td { padding: 6px }
+.matrix tbody th { white-space: nowrap; font-size: .84rem }
+.matrix small, .matrix thead span { display: block; color: var(--muted); font-size: .75rem; font-weight: 480 }
+.matrix tr.current { background: #f4f7ff }
+.matrix button { border-color: #c8d0df; width: 100%; max-width: 76px; min-width: 42px; padding: 6px }
+.matrix button.recorded { color: var(--orange); background: #fff3e8; border-color: #d4a674 }
+.matrix button.complete { color: var(--teal); background: #ddf5eb; border-color: #7ab9a8 }
+.matrix button[aria-pressed=true], button[aria-pressed=true], .matrix button:hover { color: white; background: var(--blue); border-color: var(--blue) }
+.legend, #empty-grid { padding: 14px 18px }
+.legend span::before { content: ''; display: inline-block; background: #a4afc4; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px }
+.legend span:nth-child(2)::before { background: var(--orange) }
+.legend span:nth-child(3)::before { background: var(--teal) }
+.legend span:nth-child(4)::before { background: var(--blue) }
+.selected { position: sticky; top: 20px }
+.selected h3 { font-size: clamp(1.35rem, 2vw, 1.9rem); margin-top: 22px }
+.selected p { color: var(--muted); margin: 12px 0 20px; font-size: .92rem }
+.selected dl { display: grid; grid-template-columns: 1fr 1.5fr; align-items: center; gap: 12px; padding: 17px 0; border-block: 1px solid var(--line) }
+dd { font-size: .9rem; font-weight: 620 }
+.actions { display: grid; gap: 10px }
+#metrics { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 0 14px }
+#metrics > div { padding: 16px 21px; border-right: 1px solid var(--line) }
+#metrics strong { display: block; font-size: 1.55rem; margin-top: 3px; letter-spacing: -.04em }
+#metrics span { font-size: .82rem; color: var(--muted) }
+.tabs { gap: 5px }
+#plot { margin: 23px 0; color: var(--muted); font-size: .9rem }
+#plot .empty { background: #f4f6fb; text-align: center; padding: 40px 10px; border-radius: 12px }
+#plot svg { width: 100%; height: auto; display: block; margin: auto; max-width: 940px }
+figcaption { text-align: center; margin: 7px 0 }
+summary { cursor: pointer; color: var(--blue); font-size: .88rem; font-weight: 630 }
+#points { max-height: 320px; margin-top: 12px }
+#stream { margin-top: 16px }
+.trace { margin-top: 16px; display: grid; grid-template-columns: minmax(210px, 1fr) 3fr; min-width: 0 }
+#timeline, #payload { height: 360px; overflow: auto; margin: 0 }
+#timeline { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px 0 0 10px }
+#timeline button { border: 0; border-radius: 0; justify-content: start; gap: 10px; text-align: left; overflow-wrap: anywhere }
+#timeline time { font: .78rem monospace }
+#payload { padding: 19px; background: #111f44; color: #f2f5ff; font: .85rem/1.65 ui-monospace, monospace; border-radius: 0 10px 10px 0; white-space: pre-wrap; overflow-wrap: anywhere }
+footer { color: var(--muted); padding: 20px 0 32px; border-top: 1px solid var(--line); font-size: .84rem }
+@media (max-width: 940px) {
+  .hero { gap: 20px; grid-template-columns: 1fr 1fr }
+  .dial { padding: 20px; grid-template-columns: 1fr 38% }
+  .explorer { grid-template-columns: minmax(0, 1fr) }
+  .selected { position: static }
+  .actions { grid-template-columns: 1fr 1fr }
+}
+@media (max-width: 740px) {
+  nav { gap: 12px; font-size: .8rem }
+  .brand { width: 100% }
+  .hero { grid-template-columns: 1fr; padding: 30px 0 }
+  .dial { grid-template-columns: 1fr 39% }
+  .filters { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)) }
+  .filters select { min-width: 0; width: 100% }
+  #metrics { grid-template-columns: repeat(2, 1fr) }
+  #metrics > div { padding: 10px 14px; border-bottom: 1px solid var(--line) }
+  .trace, .actions { grid-template-columns: 1fr }
+  #timeline { border-radius: 8px 8px 0 0; height: 175px }
+  #payload { border-radius: 0 0 8px 8px; height: 300px }
+  .matrix th, .matrix td { padding: 7px 3px; font-size: .74rem }
+  .matrix th:first-child { padding-left: 9px }
+  .matrix tbody th { white-space: normal; font-size: .77rem }
+  .matrix thead span, .matrix small { font-size: .66rem }
+  .matrix button { min-width: 30px; padding: 6px 3px }
+  .legend { gap: 8px; font-size: .7rem }
+}
