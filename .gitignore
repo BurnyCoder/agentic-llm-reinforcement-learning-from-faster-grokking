@@ -8,3 +8,16 @@ wheels/
 
 # Virtual environments
 .venv
+.env
+.env.*
+!.env.example
+node_modules/
+logs/
+checkpoints/
+.local/
+.pytest_cache/
+.ruff_cache/
+*.safetensors
+*.pt
+*.pem
+*.key

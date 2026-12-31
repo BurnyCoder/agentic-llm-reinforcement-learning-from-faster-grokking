@@ -2,4 +2,17 @@
 name = "agentic-llm-reinforcement-learning-from-faster-grokking"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "peft==0.22.0",
+    "psutil>=7.2.2",
+    "scipy>=1.18.1",
+    "torch==2.16.0",
+    "transformers==5.27.1",
+    "trl==1.21.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
