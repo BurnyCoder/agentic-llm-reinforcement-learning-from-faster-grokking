@@ -106,6 +106,7 @@ def eligibility(source, folder):
 def collect(policy, group, index, budget, directory, log):
     """Never expose scored feedback to an agent. Retain all calls, including errors."""
     slot = group*4 + index
+    began = time.monotonic()
     torch.manual_seed(300000 + slot)
     calls = []
     review = Path(".local/reviewed")
@@ -165,7 +166,7 @@ def collect(policy, group, index, budget, directory, log):
         except CandidateError as exc:
             log("invalid", reason=str(exc))
             score = outcome("invalid",last.get("seconds",0),budget)
-    log("outcome", slot=slot, **asdict(score))
+    log("outcome", slot=slot, elapsed=time.monotonic()-began, **asdict(score))
     return dict(calls=calls, score=asdict(score))
 
 

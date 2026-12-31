@@ -174,7 +174,7 @@ def calibrate(log):
             def record(event,**fields):
                 measured.append(fields["seconds"])
                 log(event, **fields)
-            run_method(REFERENCE, seed, seed+100, 120, record, max_updates=400, phase="calibration")
+            run_method(REFERENCE, seed, seed+1000, 120, record, max_updates=400, phase="calibration")
             if len(measured) != 17:
                 raise RuntimeError("Incomplete 400-update sample")
             durations.append(measured[-1])
