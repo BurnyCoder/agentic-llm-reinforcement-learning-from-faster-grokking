@@ -42,7 +42,9 @@ uv run --frozen pytest -q -m 'not gpu'
 Review failures before proceeding. The [registered sequence](../reports/preregistration.md#pilot-and-locking-rule) places model execution after publishing the implementation on GitHub and Hugging Face and reviewing the initial checks. The [GPU marker](../pyproject.toml) selects real model checks. These include [reference initialization and updates](../tests/test_task.py), the [worker protocol](../tests/test_worker.py) and [Qwen sampling, replay and adapter gradients](../tests/test_qwen.py). Record the first model execution time for the research budget, including tests before the first CLI stage. Run the GPU steps serially and keep other workloads off that device.
 
 ```bash
-uv run --frozen pytest -q -m gpu
+mkdir -p .local
+test -e .local/start || date +%s > .local/start
+uv run --frozen pytest -q -s -m gpu
 ```
 
 ## Calibrate, then attempt one development group

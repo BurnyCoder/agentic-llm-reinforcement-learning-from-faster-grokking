@@ -1,0 +1,38 @@
+
+> grokking-pi-session@0.1.0 test
+> node --test
+
+TAP version 13
+# Subtest: native Pi reads, repairs, checks and submits the brokered file
+ok 1 - native Pi reads, repairs, checks and submits the brokered file
+  ---
+  duration_ms: 1893.944551
+  type: 'test'
+  ...
+# Subtest: matched Pi keeps exact prompt, ordered definitions, tool text and indentation
+ok 2 - matched Pi keeps exact prompt, ordered definitions, tool text and indentation
+  ---
+  duration_ms: 1703.842918
+  type: 'test'
+  ...
+# Subtest: native virtual paths cannot reach the host, with a hard model-call cap
+ok 3 - native virtual paths cannot reach the host, with a hard model-call cap
+  ---
+  duration_ms: 1729.44605
+  type: 'test'
+  ...
+# Subtest: transport failure is distinct from a graded agent failure, without retries
+ok 4 - transport failure is distinct from a graded agent failure, without retries
+  ---
+  duration_ms: 1544.179225
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7030.950113
