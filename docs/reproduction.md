@@ -85,3 +85,14 @@ uv run --frozen python -m grok.reporting
 Open [the loopback dashboard](http://127.0.0.1:8765/). Its local feed reads the most recently modified `logs/*.jsonl`. A new session changes the displayed file. Select an experiment to see the latest training curve, inspect outcomes or filter full prompts and responses. Pause suspends browser polling only. Stop the monitor with Ctrl+C. Use `--port` and `--logs` to change the port and log directory.
 
 Keep raw logs, local checkpoints, credentials and unreleased seeds private. Preserve failed attempts with their run records. Publish reviewed measurements separately in [the public data file](data.json). The [static dashboard](index.html) does not need access to raw traces.
+
+## Rebuild the public evidence
+
+The [calibration table and plots](../reports/measurements.md) share one source. In the released checkout, use the commands below. Typst reads measurements directly from the archive and dashboard.
+
+```bash
+uv run --frozen python scripts/measurements.py
+typst compile --root . reports/paper.typ reports/paper.pdf
+```
+
+For a new local pilot, run `uv run --frozen python scripts/export_pilot.py logs/*-pilot.jsonl` after closing the logs. Inspect the proposed numeric records and action digests under `.local/release-check`. Compare the first response digests across interruptions. Tool names come from model output, so check them for unintended content. Copy only reviewed evidence to `results/pilot.jsonl` and `results/pilot-checks/`. Preserve every failed submission. Rebuild and run the test suites again. The exporter never uploads files.
