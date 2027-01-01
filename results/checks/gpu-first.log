@@ -1,0 +1,5 @@
+tests/test_task.py::test_initialization_and_first_eleven_updates PASSED
+tests/test_worker.py::test_cuda_worker_protocol PASSED
+E   RuntimeError: Tokenizer and model disagree on the stop token
+FAILED tests/test_qwen.py::test_real_qwen_sampling_replay_and_adapter_gradients
+============ 1 failed, 2 passed, 14 deselected in 209.57s (0:03:29) ============

@@ -17,17 +17,19 @@ def policy():
     agent.device = torch.device("cpu")
     agent.log = Mock()
     agent.tokenizer = Mock(eos_token_id=3, pad_token_id=0)
+    agent.stop_ids = [3,0]
     agent.tokenizer.apply_chat_template.return_value = torch.tensor([[1, 2]])
     agent.tokenizer.decode.return_value = "<tool_call>test</tool_call>"
     agent.model = Mock()
     return agent
 
 
-def test_generation_keeps_stop_probability_but_strips_stop_text(policy):
+@pytest.mark.parametrize("stop", [0,3])
+def test_generation_keeps_stop_probability_but_strips_stop_text(policy,stop):
     """Processed scores already include temperature. The two rows favor different tokens."""
     scores = (torch.tensor([[0., 1., 2., 3.]]), torch.tensor([[1., 2., 3., 0.]]))
     policy.model.generate.return_value = SimpleNamespace(
-        sequences=torch.tensor([[1, 2, 1, 3]]), scores=scores,
+        sequences=torch.tensor([[1, 2, 1, stop]]), scores=scores,
     )
     tools = [{"type": "function", "function": {"name": "test"}}]
     text, (prompt, actions), sampled = policy.generate([], tools)
@@ -37,9 +39,10 @@ def test_generation_keeps_stop_probability_but_strips_stop_text(policy):
     assert args["temperature"] == .8 and args["top_p"] == 1 and args["top_k"] == 0
     assert args["do_sample"] and args["max_new_tokens"] == 512
     assert text == "<tool_call>test</tool_call>"
-    assert prompt.tolist() == [1, 2] and actions.tolist() == [1, 3]
+    assert args["eos_token_id"] == [3,0]
+    assert prompt.tolist() == [1, 2] and actions.tolist() == [1, stop]
     assert policy.tokenizer.decode.call_args.args[0].tolist() == [1]
-    expected = torch.cat(scores).softmax(-1)[[0, 1], [1, 3]].log()
+    expected = torch.cat(scores).softmax(-1)[[0, 1], [1, stop]].log()
     torch.testing.assert_close(sampled, expected)
 
 
