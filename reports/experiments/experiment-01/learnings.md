@@ -12,6 +12,10 @@ The [same-seed restart](../../../results/pilot-checks/recovered-prefix.jsonl) re
 
 The [second trial](../../../results/pilot-checks/trial-2.log) failed at the still-present scheduler call. The [last tool](../../../results/pilot-checks/episode-1.jsonl) was a read, so the agent ran out of calls. The [outcome](../../../results/pilot.jsonl#L4) counts as no submission. Its reported elapsed duration covers only the final process after review. Do not use it to forecast duration. A candidate that changes an optimizer must preserve both its return interface and the assumptions made in the update step. That is a diagnosis of this failure, not evidence of why other sessions might fail.
 
+## Second policy trajectory
+
+The [next agent](../../../results/pilot-checks/episode-2.jsonl) submitted a [comment-only edit](../../../results/pilot-checks/835d687f13c5dff55aa0b321543ffcc0a2358e9b3fdf70739b750a21afb1541f.diff). Comparing the parsed Python syntax trees confirmed identical code. It passed the [first-crossing rule](../../measurements.md#first-successful-pilot-submission) after an earlier high-training, low-validation observation. The positive reward shows that the original method can succeed on this split. It gives no evidence that the agent improved the algorithm. We retain this result and the failed first session. Success under the registered rule is distinct from faster performance than a control.
+
 ## Why these settings
 
 * The [reference implementation](../../standardized-methods-review.md#reference-transformer) fixes the starting optimizer, warmup and split. Holding them fixed at the start of every episode makes an agent's edits identifiable. Preserve the submitted source and compare it with the original before attributing a speedup.

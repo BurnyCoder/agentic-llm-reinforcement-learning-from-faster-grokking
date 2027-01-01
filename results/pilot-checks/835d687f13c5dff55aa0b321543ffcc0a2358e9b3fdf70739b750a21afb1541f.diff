@@ -1,0 +1,6 @@
+--- reference/method.py
++++ candidate/method.py
+@@ -68,2 +68,3 @@
+     # https://docs.pytorch.org/docs/2.16/generated/torch.nn.functional.log_softmax.html
++    # https://docs.pytorch.org/docs/2.16/generated/torch.nn.functional.log_softmax.html
+     log_probs = F.log_softmax(model(x).float(), dim=-1)

@@ -10,6 +10,16 @@ import pytest
 publish = runpy.run_path(str(Path(__file__).parents[1] / "scripts/measurements.py"))["publish"]
 
 
+def test_figure_has_one_point_per_snapshot():
+    """Include the origin and use elapsed training seconds on the horizontal axis."""
+    import xml.etree.ElementTree as ET
+    chart = runpy.run_path(str(Path(__file__).parents[1] / "scripts/measurements.py"))["curve_svg"]
+    svg = chart([dict(train=0,validation=0,seconds=0),dict(train=1,validation=.99,seconds=3.5)])
+    lines = ET.fromstring(svg).findall("{http://www.w3.org/2000/svg}polyline")
+    assert len(lines)==2 and all(len(line.attrib["points"].split())==2 for line in lines)
+    assert "3.50" in svg and "Training seconds" in svg
+
+
 def fixture(root, *, retry=False):
     """Make complete calibration logs with exact integer timings and optional unstable first set."""
     stamp = "2027-01-01T00:01:00+00:00"

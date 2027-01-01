@@ -1,6 +1,6 @@
 # Progress · Experiment 1 implementation
 
-The [first completed development session](measurements.md#development-pilot--experiment-1) received no reward. It used the remaining call to inspect the code after the second failed trial. The [trajectory record](experiments/experiment-01/learnings.md#first-policy-trajectory) preserves the failure. Group collection continues. No adapter update or formal comparison has been verified.
+The [first completed development session](measurements.md#development-pilot--experiment-1) received no reward. The second session [reached the target](measurements.md#first-successful-pilot-submission) with the reference program and a duplicated comment. The [trajectory record](experiments/experiment-01/learnings.md#first-policy-trajectory) preserves both observations. Group collection continues. No adapter update or formal comparison has been verified.
 
 The [first Pi session](experiments/experiment-01/learnings.md) reproduced the [interrupted action digests](../results/pilot-checks/recovered-prefix.jsonl) and received its first [trial error](../results/pilot-checks/trial-1.log). Both edits have been inspected. A device telemetry timeout interrupted startup before the next model load. The runner now logs telemetry failures explicitly. Both learners still require CUDA. See [recovery tests](../results/checks/resume.log).
 

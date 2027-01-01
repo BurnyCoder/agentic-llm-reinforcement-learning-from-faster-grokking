@@ -23,7 +23,9 @@ flowchart LR
 
 ## What would show learning?
 
-**First Pi session** · The agent edited the optimizer twice and ended without submitting. The [trajectory review](reports/experiments/experiment-01/learnings.md#first-policy-trajectory) links both code changes and errors. The [development table](reports/measurements.md) includes the failed session at full cost. The policy comparison is pending.
+**First Pi sessions** · The agent edited the optimizer twice in the first session and ran out of calls. In the second it submitted a [duplicated comment](results/pilot-checks/835d687f13c5dff55aa0b321543ffcc0a2358e9b3fdf70739b750a21afb1541f.diff). The transformer eventually generalized, earning a positive reward even though the executable program stayed the same. The [development table](reports/measurements.md) includes the first failure at full cost. A policy speedup remains untested.
+
+![One reference-equivalent submission showing early memorization and later generalization](docs/first-crossing.svg)
 
 **First hardware checks** · The [calibration table](reports/measurements.md) shows that the reference transformer classified every training pair correctly after 400 updates on each split, while validation accuracy stayed below 5% at that check. The [Qwen replay trace](results/checks/replay.jsonl) covers a short response to a scripted edit history. Neither check measures an improvement from reinforcement learning.
 
