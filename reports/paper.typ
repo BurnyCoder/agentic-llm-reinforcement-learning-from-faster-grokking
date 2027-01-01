@@ -178,7 +178,11 @@ The #link(reports + "measurements.md")[local calibration] used the unedited tran
 )
 #note[*Table 3.* Accuracy at 400 updates. Each run shows memorization on training pairs while validation accuracy stays low at the last recorded check. We stopped at a fixed calibration horizon. A later transition is unobserved.]
 
-The [Qwen] text policy passed a #link(reports.replace("reports/", "results/checks/replay.jsonl"))[short action replay] and gradient check after correcting turn termination and disabling optional Hub kernels. This validates only a short response to a scripted history. It cannot establish agreement on full coding trajectories, verify a policy update or estimate gains from reinforcement learning.
+The Qwen text policy passed a #link(reports.replace("reports/", "results/checks/replay.jsonl"))[short action replay] and gradient check after correcting turn termination and disabling optional Hub kernels. This validates only a short response to a scripted history. It cannot establish agreement on full coding trajectories, verify a policy update or estimate gains from reinforcement learning.
+
+== First Pi session
+
+The #link(reports + "experiments/experiment-01/learnings.md")[first coding session] changed AdamW and removed the scheduler. Its first trial failed because the caller expected a pair. The repair returned a pair containing a null scheduler, which the training step still tried to advance. The agent inspected the code again and exhausted the call allowance without submitting. Its capped cost equals the entire allowance. This is a feasibility observation before policy optimization. The interruption for code review makes its end-to-end duration unsuitable for forecasting.
 
 #line(length: 100%, stroke: 0.5pt + rule)
 #note[*AI statement.* Codex wrote this codebase and paper. A human provided the exact specification that Codex executed. Human cleanup and rewriting are in progress.]

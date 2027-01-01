@@ -1,5 +1,7 @@
 # Progress · Experiment 1 implementation
 
+The [first completed development session](measurements.md#development-pilot--experiment-1) received no reward. It used the remaining call to inspect the code after the second failed trial. The [trajectory record](experiments/experiment-01/learnings.md#first-policy-trajectory) preserves the failure. Group collection continues. No adapter update or formal comparison has been verified.
+
 The [first Pi session](experiments/experiment-01/learnings.md) reproduced the [interrupted action digests](../results/pilot-checks/recovered-prefix.jsonl) and received its first [trial error](../results/pilot-checks/trial-1.log). Both edits have been inspected. A device telemetry timeout interrupted startup before the next model load. The runner now logs telemetry failures explicitly. Both learners still require CUDA. See [recovery tests](../results/checks/resume.log).
 
 The [development pilot](../docs/reproduction.md), [training monitor](https://burnycoder.github.io/agentic-llm-reinforcement-learning-from-faster-grokking/), [protocol paper](paper.pdf) and tests are published. [Pi checks](../results/checks/node.log) and [Python checks](../results/checks/checks.log) passed. See the [review](reviews/pilot-code.md) for what they establish. Candidate execution and policy learning remain unverified. No formal run has started.
