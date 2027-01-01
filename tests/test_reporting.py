@@ -1,5 +1,6 @@
 """Model-free publication and privacy checks. All live requests use a temporary loopback server."""
 
+import gzip
 import json
 import os
 from http.client import HTTPConnection
@@ -84,9 +85,19 @@ def test_server_is_local_and_has_no_directory_listing(tmp_path):
             assert headers["Cache-Control"] == "no-store"
             assert headers["Cross-Origin-Resource-Policy"] == "same-origin"
             assert "Access-Control-Allow-Origin" not in headers
-            for path in ("/", "/index.html", "/app.js", "/style.css", "/data.json", "/scoring.html"):
+            for path in ("/", "/index.html", "/app.js", "/style.css", "/scoring.html"):
                 status, _, page = request(path)
                 assert status == 200 and b"PRIVATE_TEXT" not in page
+            for path in ("/data.json", "/events"):
+                status, headers, payload = request(path, **{"Accept-Encoding":"gzip, deflate"})
+                assert status == 200 and headers["Content-Encoding"] == "gzip"
+                decoded = gzip.decompress(payload)
+                if path == "/data.json":
+                    assert decoded == (DOCS / "data.json").read_bytes()
+                    assert b"PRIVATE_TEXT" not in decoded
+                else:
+                    assert json.loads(decoded) == [example]
+            assert request("/events", **{"Accept-Encoding":"gzip;q=0"})[1]["Content-Encoding"] is None
             for path in ("/.env", "/logs/latest.jsonl", "/../.env", "/unknown", "/%2E%2E/.env"):
                 assert request(path)[0] == 404
             assert request("/events", Host="example.org")[0] == 403

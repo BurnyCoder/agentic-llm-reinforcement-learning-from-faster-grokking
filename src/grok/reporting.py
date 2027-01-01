@@ -5,6 +5,7 @@ Reference https://docs.python.org/3.12/library/http.server.html#http.server.Base
 """
 
 import argparse
+import gzip
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -75,6 +76,14 @@ def make_server(port: int = 8765, logs: Path = LOGS) -> ThreadingHTTPServer:
         def _send(self, body: bytes, kind: str) -> None:
             """Block cross-origin embedding and external resources. Scoring uses inline illustration code."""
             self.send_response(200)
+            # Compress the large, frequently polled JSON for clients offering plain gzip.
+            # https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Accept-Encoding
+            if kind == TYPES[".json"]:
+                self.send_header("Vary","Accept-Encoding")
+                offered = self.headers.get("Accept-Encoding","").lower().split(",")
+                if "gzip" in (codec.strip() for codec in offered):
+                    body = gzip.compress(body,compresslevel=2,mtime=0)
+                    self.send_header("Content-Encoding","gzip")
             self.send_header("Content-Type", f"{kind}; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
