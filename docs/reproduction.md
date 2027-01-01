@@ -28,7 +28,10 @@ set -a
 source .env
 set +a
 export PYTHONPATH=src
+export USE_HUB_KERNELS=0
 ```
+
+The pilot uses [the Transformers setting for disabling Hub kernels](https://huggingface.co/docs/transformers/main/kernel_doc/loading_kernels). The unmodified offline environment [failed to resolve an optional kernel](../results/checks/gpu-cache.log). The local reference implementations run on the GPU. Loading a memory-mapped checkpoint across the Windows mount can be slow. The successful preflight used a temporary copy of the exact shared snapshot on a Linux memory filesystem, with the [weight checksum verified against the Hub](https://huggingface.co/api/models/Qwen/Qwen3.5-2B/tree/15852e8c16360a2fea060d615a32b45270f8a8fc). Keep the persistent shared copy. See [WSL file-system guidance](https://learn.microsoft.com/en-us/windows/wsl/filesystems).
 
 ## Check the implementation in order
 
