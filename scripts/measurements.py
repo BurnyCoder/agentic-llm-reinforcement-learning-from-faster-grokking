@@ -1,6 +1,6 @@
-"""Rebuild the calibration dashboard and report with uv run --frozen python scripts/measurements.py.
+"""Rebuild calibration and pilot reports with uv run --frozen python scripts/measurements.py.
 
-Read only the two reviewed calibration artifacts. Never publish from the live logs directory.
+Read reviewed results only. Never publish from the live logs directory.
 The input contract comes from grok.__main__.logger, grok.runner.calibrate and grok.runner.run_method.
 """
 
@@ -15,16 +15,17 @@ ROOT = Path(__file__).resolve().parents[1]
 TRACE = "../results/calibration.jsonl"
 
 
-def check_sample(rows, attempt, sample):
+def check_sample(rows, attempt, sample, phase="calibration"):
     """Reconstruct synchronized seconds from measured intervals and accuracy from correct counts."""
     events = []
     ns = 0
-    for update, (line, row) in zip(range(0, 401, 25), rows, strict=True):
-        if (row["event"] != "snapshot" or row["phase"] != "calibration"
+    for i, (line, row) in enumerate(rows):
+        update = i * 25
+        if (row["event"] != "snapshot" or row["phase"] != phase
                 or row["update"] != update):
             raise ValueError(f"Unexpected snapshot at line {line}")
         # Build a new record so host telemetry, prompts and arbitrary source fields cannot leak out.
-        item = dict(event="snapshot", phase="calibration", experiment=1, attempt=attempt, sample=sample,
+        item = dict(event="snapshot", phase=phase, experiment=1, attempt=attempt, sample=sample,
                     time=datetime.fromisoformat(row["time"]).isoformat(), update=update)
         if update:
             dt = row["training_ns"]
@@ -103,12 +104,99 @@ def read_calibration(source):
     return events, report, decisions
 
 
+def pilot_outcome(row, curve, slot, budget):
+    """Reconstruct the first-crossing decision from the scored run, never from a development trial."""
+    status, seconds = row["status"], row["seconds"]
+    if (row["slot"] != slot or status not in {"hit", "timeout", "invalid", "no_submission"}
+            or seconds != (curve[-1]["seconds"] if curve else 0)):
+        raise ValueError("Invalid pilot outcome or timing")
+    terminal = next((point for point in curve if point["seconds"] >= budget or point["validation"] >= .99), None)
+    if terminal:
+        expected = "timeout" if seconds >= budget else "hit"
+        if terminal is not curve[-1] or status != expected:
+            raise ValueError("Scored run continued beyond its first terminal check")
+    elif status in {"hit", "timeout"} or (curve and status == "no_submission"):
+        raise ValueError("Missing or inconsistent scored observations")
+    cost = seconds if status == "hit" else budget
+    reward = 1 - cost / budget
+    if row["capped"] != cost or row["reward"] != reward:
+        raise ValueError("Pilot cap or reward mismatch")
+    item = dict(event="outcome", phase="score", experiment=1, attempt=slot // 4, sample=slot % 4 + 1,
+                time=datetime.fromisoformat(row["time"]).isoformat(), seconds=seconds,
+                status=status, reward=reward, budget=budget)
+    if "elapsed" in row:
+        elapsed = row["elapsed"]
+        if type(elapsed) not in (int, float) or not seconds <= elapsed < math.inf:
+            raise ValueError("Invalid total elapsed time")
+        item["elapsed"] = elapsed
+    return item, cost
+
+
+def pilot(path, budget):
+    """Pair each outcome with its own trial-free trace. Drop interrupted traces and cached replays."""
+    episodes, results, steps = set(), {}, {}
+    events, table, curve = [], [], []
+    slot = None
+    for line, text in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+        row = json.loads(text)
+        kind = row.get("event")
+        if row.get("experiment") != 1 or kind not in {"episode", "snapshot", "outcome", "group"}:
+            raise ValueError(f"Unexpected pilot input at line {line}")
+        if kind == "episode":
+            group, index = row["group"], row["index"]
+            if type(group) is not int or group < 0 or type(index) is not int or not 0 <= index < 4:
+                raise ValueError("Invalid pilot slot")
+            slot, curve = 4 * group + index, []
+            episodes.add(slot)
+        elif kind == "group":
+            group = row["group"]
+            if type(group) is not int or group < 0 or type(row["changed"]) is not bool:
+                raise ValueError("Invalid group record")
+            if len(row["rewards"]) != 4 or any(
+                not 0 <= value <= 1 or results.get(4 * group + i, value) != value
+                for i, value in enumerate(row["rewards"])
+            ):
+                raise ValueError("Group rewards disagree with observed outcomes")
+            steps[group] = row["changed"]
+            slot, curve = None, []
+        elif slot is None:
+            raise ValueError("Missing episode record")
+        elif kind == "snapshot":
+            if row["phase"] == "score":
+                curve.append((line, row))
+            elif row["phase"] != "trial" or curve:
+                raise ValueError("Unexpected pilot phase")
+        else:
+            if slot in results:
+                raise ValueError("Duplicate scored outcome")
+            records = check_sample(curve, slot // 4, slot % 4 + 1, "score")
+            item, cost = pilot_outcome(row, records, slot, budget)
+            results[slot] = item["reward"]
+            events.extend(records)
+            events.append(item)
+            table.append(f"| [{slot}](../results/pilot.jsonl#L{line}) | {item['status']} | "
+                         f"{item['seconds']:.6f} | {cost:.6f} | {item['reward']:.6f} |")
+            slot, curve = None, []
+    report = [
+        "", "## Development pilot · Experiment 1", "",
+        f"[Reviewed records](../results/pilot.jsonl) cover {len(episodes)} distinct slots, "
+        f"{len(results)} scored outcomes and {sum(steps.values())} reported optimizer steps. "
+        "Repeated cached slots count once. Missing outcomes carry no inferred reward. "
+        "Only scored runs with a recorded outcome contribute curves. "
+        "These development observations cannot establish an improvement over the frozen policy.",
+    ]
+    if table:
+        report.extend(["", "| Slot | Status | Training seconds | Capped seconds | Reward |",
+                       "|---:|:---|---:|---:|---:|", *table])
+    return events, report
+
+
 def publish(root=ROOT):
     """Generate both outputs only after all measurement checks have passed."""
     events, table, decisions = read_calibration(root / "results")
     budget = events[-1]["budget"]
     report = [
-        "# Reference transformer timing calibration",
+        "# Measurements", "", "## Reference transformer timing calibration",
         "",
         f"**Training allowance for development · {budget} seconds.** This calibration measures the "
         "unedited transformer. It produces no agent rewards, scored attempts or completed experiments.",
@@ -136,11 +224,17 @@ def publish(root=ROOT):
         "Regenerate this report and the public curves with `uv run --frozen python scripts/measurements.py`.",
         "",
     ]
+    pilot_path = root / "results/pilot.jsonl"
+    if pilot_path.exists():
+        scores, section = pilot(pilot_path, budget)
+        events.extend(scores)
+        report.extend([*section, ""])
     site = root / "docs/data.json"
     if site.exists():
         existing = json.loads(site.read_text(encoding="utf-8"))
-        if existing["completed"] or any(e.get("phase") != "calibration" for e in existing["events"]):
-            raise ValueError("Refusing to erase non-calibration measurements")
+        old_scores = [e for e in existing["events"] if e.get("phase") != "calibration"]
+        if existing["completed"] or old_scores != [e for e in events if e["phase"] == "score"][:len(old_scores)]:
+            raise ValueError("Refusing to erase previously published measurements")
     # Strict JSON for browser compatibility. https://docs.python.org/3/library/json.html#json.dumps
     payload = json.dumps(dict(completed=[], events=events), indent=2, allow_nan=False)
     for path, text in ((site, payload + "\n"), (root / "reports/measurements.md", "\n".join(report))):

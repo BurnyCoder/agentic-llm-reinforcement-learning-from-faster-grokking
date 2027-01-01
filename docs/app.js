@@ -275,7 +275,8 @@ function log(rows) {
 function showCalibration(rows, snapshots) {
   const context = byId("context");
   byId("monitor-title").textContent = "Reference calibration · " + number(selected);
-  context.textContent = "Training the unedited transformer to set the time allowance. No agent score. ";
+  context.textContent = "All accuracies below belong to the unedited reference transformer. "
+    + "This calibration sets the allowance. No agent score is shown. ";
   const samples = rows.filter(e => isCalibration(e) && e.update === 400);
   const cap = rows.findLast(e => e.event === "cap")?.budget ?? samples.at(-1)?.budget;
   if (finite(cap)) context.append("Development allowance " + cap + " s. ");
@@ -305,14 +306,22 @@ function showCalibration(rows, snapshots) {
 
 function monitor() {
   byId("calibration-table")?.remove();
-  const rows = idsFor(selected), snapshots = latestCurve(rows);
+  const rows = idsFor(selected);
   const outcomes = rows.filter(e => e.event === "outcome");
+  // An unsuccessful submission can have no curve. Never substitute calibration or another slot's accuracy.
+  const latest = outcomes.at(-1);
+  const observations = !latest ? rows : rows.filter(e => !isCalibration(e)
+    && (live || (e.phase === latest.phase && e.sample === latest.sample && e.attempt === latest.attempt)));
+  const snapshots = latestCurve(observations);
   const sample = snapshots.at(-1), last = outcomes.at(-1);
-  const phase = sample?.phase ? " · Latest curve " + sample.phase : "";
+  const phase = !live && last?.phase === "score"
+    ? " · Development pilot · Latest slot " + (last.attempt * 4 + last.sample - 1)
+    : sample?.phase ? " · Latest curve " + sample.phase : "";
   const status = "Experiment " + number(selected) + " · " + outcomes.length + " outcomes · ";
   byId("monitor-title").textContent = "Measurements · " + number(selected);
   byId("context").textContent = status + (live ? "Local session" : "Published data") + phase
-    + (last ? " · Last outcome " + last.status + " · Total elapsed " + seconds(last.elapsed) : "");
+    + (last ? " · Last outcome " + last.status : "")
+    + (finite(last?.elapsed) ? " · Total elapsed " + seconds(last.elapsed) : "");
   const metrics = byId("metrics");
   metrics.replaceChildren();
   const calibration = sample && isCalibration(sample) && !outcomes.length;
