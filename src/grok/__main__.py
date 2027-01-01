@@ -37,9 +37,14 @@ def logger(path):
 def resources(log):
     """Record whole host telemetry at stage boundaries. Counters include other activity."""
     query = "name,driver_version,temperature.gpu,clocks.sm,memory.used,memory.total,utilization.gpu,power.draw"
-    gpu = subprocess.run(["nvidia-smi","--query-gpu="+query,"--format=csv"],
-                         text=True,capture_output=True,timeout=10)
-    log("system",gpu=gpu.stdout.strip(),cpu_percent=psutil.cpu_percent(.25),
+    try:
+        measurement = subprocess.run(["nvidia-smi","--query-gpu="+query,"--format=csv"],
+                                     text=True,capture_output=True,timeout=20,check=True)
+        gpu, error = measurement.stdout.strip(), None
+    except (OSError,subprocess.SubprocessError) as exc:
+        # Preserve missing observations. CUDA availability is separately required by both learners.
+        gpu, error = None, str(exc)
+    log("system",gpu=gpu,gpu_error=error,cpu_percent=psutil.cpu_percent(.25),
         used_ram_mib=psutil.virtual_memory().used / 2**20)
 
 
