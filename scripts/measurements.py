@@ -192,6 +192,26 @@ def pilot(path, budget):
     return events, report
 
 
+def curve_svg(curve):
+    """Display every observation of the first successful reference submission."""
+    end = curve[-1]["seconds"]
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 390">',
+             '<rect width="840" height="390" rx="14" fill="#f5f8ff"/>',
+             '<g font-family="DejaVu Sans, sans-serif" fill="#172549" font-size="15">',
+             '<text x="35" y="35" font-size="19" font-weight="bold">Experiment 1 · Session 2</text>',
+             '<text x="615" y="35" fill="#2050bf">Training</text>',
+             '<text x="705" y="35" fill="#a44111">Validation</text>']
+    for i in range(5):
+        x,y = 76+180*i,315-60*i
+        parts += [f'<path d="M76 {y}H796" stroke="#d4ddea"/>',
+                  f'<text x="64" y="{y+5}" text-anchor="end">{25*i}%</text>',
+                  f'<text x="{x}" y="341" text-anchor="middle">{end*i/4:.2f}</text>']
+    for name,color in (("train","#2050bf"),("validation","#a44111")):
+        points = " ".join(f"{76+720*r['seconds']/end:.2f},{315-240*r[name]:.2f}" for r in curve)
+        parts.append(f'<polyline points="{points}" stroke="{color}" stroke-width="3" fill="none"/>')
+    return "".join([*parts,'<text x="436" y="374" text-anchor="middle">Training seconds</text></g></svg>'])
+
+
 def publish(root=ROOT):
     """Generate both outputs only after all measurement checks have passed."""
     events, table, decisions = read_calibration(root / "results")
@@ -230,6 +250,19 @@ def publish(root=ROOT):
         scores, section = pilot(pilot_path, budget)
         events.extend(scores)
         report.extend([*section, ""])
+        second = [s for s in scores if s["attempt"] == 0 and s["sample"] == 2]
+        if second and second[-1].get("status") == "hit" and second[-1]["seconds"] > 0:
+            curve = second[:-1]
+            gap = next((r for r in curve if r["train"] >= .99 and r["validation"] <= .1),None)
+            if gap and len(curve) > 1:
+                report += ["### First successful pilot submission", "",
+                           "![Training and validation accuracy](../docs/first-crossing.svg)", "",
+                           "| Check | Update | Training seconds | Train | Validation |",
+                           "|---|---:|---:|---:|---:|",
+                           *[f"| {label} | {r['update']} | {r['seconds']:.3f} | {r['train']:.2%} | {r['validation']:.2%} |"
+                             for label,r in zip(("First gap","Previous check","First hit"),(gap,*curve[-2:]))],
+                           "", "One trajectory, no uncertainty estimate. See the [source review](experiments/experiment-01/learnings.md).",""]
+                (root / "docs/first-crossing.svg").write_text(curve_svg(curve),encoding="utf-8")
     site = root / "docs/data.json"
     if site.exists():
         existing = json.loads(site.read_text(encoding="utf-8"))

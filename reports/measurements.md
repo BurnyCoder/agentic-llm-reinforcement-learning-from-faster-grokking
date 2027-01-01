@@ -25,8 +25,21 @@ Regenerate this report and the public curves with `uv run --frozen python script
 
 ## Development pilot · Experiment 1
 
-[Reviewed records](../results/pilot.jsonl) cover 2 distinct slots, 1 scored outcome and 0 reported optimizer steps. Repeated cached slots count once. Missing outcomes carry no inferred reward. Only scored runs with a recorded outcome contribute curves. These development observations cannot establish an improvement over the frozen policy.
+[Reviewed records](../results/pilot.jsonl) cover 3 distinct slots, 2 scored outcomes and 0 reported optimizer steps. Repeated cached slots count once. Missing outcomes carry no inferred reward. Only scored runs with a recorded outcome contribute curves. These development observations cannot establish an improvement over the frozen policy.
 
 | Slot | Status | Training seconds | Capped seconds | Reward |
 |---:|:---|---:|---:|---:|
 | [0](../results/pilot.jsonl#L4) | no_submission | 0.000000 | 834.000000 | 0.000000 |
+| [1](../results/pilot.jsonl#L327) | hit | 132.569601 | 132.569601 | 0.841044 |
+
+### First successful pilot submission
+
+![Training and validation accuracy](../docs/first-crossing.svg)
+
+| Check | Update | Training seconds | Train | Validation |
+|---|---:|---:|---:|---:|
+| First gap | 150 | 2.386 | 100.00% | 2.75% |
+| Previous check | 7975 | 132.213 | 100.00% | 98.96% |
+| First hit | 8000 | 132.570 | 100.00% | 99.34% |
+
+One trajectory, no uncertainty estimate. See the [source review](experiments/experiment-01/learnings.md).
