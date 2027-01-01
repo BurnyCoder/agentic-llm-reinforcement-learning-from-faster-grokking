@@ -64,7 +64,7 @@ The other cells are registered. Their live interventions, knowledge-specific adm
 
 ## Work remaining
 
-- [ ] Verify both agent loops against controlled transcripts, score boundaries and isolation.
+- [x] Verify both agent loops against controlled transcripts, score boundaries and isolation. See the [test records and limitations](reports/reviews/pilot-code.md).
 - [ ] Measure memory and throughput through an update and checkpoint reload.
 - [ ] Complete Experiment 1, its matched controls and a separate memory study.
 - [ ] Proceed in registered order. Publish results, negative findings and incomplete work separately.

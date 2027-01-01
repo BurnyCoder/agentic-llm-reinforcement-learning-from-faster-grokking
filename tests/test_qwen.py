@@ -90,11 +90,18 @@ def _edit_history(tokenizer):
 @pytest.mark.gpu
 def test_real_qwen_sampling_replay_and_adapter_gradients():
     """Reject numerical drift beyond the update gate before spending training time."""
-    policy = Qwen("2B", lambda *args, **kwargs: None)
-    _, call, sampled = policy.generate(_edit_history(policy.tokenizer), [])
+    from grok.__main__ import logger, now
+    from pathlib import Path
+    log = logger(Path("logs") / f"{now():%Y%m%dT%H%M%S%f}-replay.jsonl")
+    torch.manual_seed(42)
+    policy = Qwen("2B", log)
+    response, call, sampled = policy.generate(_edit_history(policy.tokenizer), [])
+    log("response", content=response)
     assert all(t.device.type == "cpu" and t.ndim == 1 for t in (*call, sampled))
     assert sampled.dtype == torch.float32 and len(sampled) == len(call[1]) > 0
     replayed = policy.replay(call)
+    log("replay", max_difference=(replayed.detach().cpu()-sampled).abs().max().item(),
+        tokens=len(sampled))
     torch.testing.assert_close(replayed.detach().cpu(), sampled, atol=.08, rtol=.01)
     replayed.mean().backward()
     params = [p for p in policy.model.parameters() if p.requires_grad]
