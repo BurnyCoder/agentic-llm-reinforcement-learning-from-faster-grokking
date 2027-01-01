@@ -1,6 +1,6 @@
 # Progress · Experiment 1 implementation
 
-The [first Pi session](experiments/experiment-01/learnings.md) generated an edit and requested a development trial. It paused for source review before executing the edit. The reviewed change is eligible for testing. The same-seed recovery precedes any policy update.
+The [first Pi session](experiments/experiment-01/learnings.md) reproduced the [interrupted action digests](../results/pilot-checks/recovered-prefix.jsonl) and received its first [trial error](../results/pilot-checks/trial-1.log). Both edits have been inspected. A device telemetry timeout interrupted startup before the next model load. The runner now logs telemetry failures explicitly. Both learners still require CUDA. See [recovery tests](../results/checks/resume.log).
 
 The [development pilot](../docs/reproduction.md), [training monitor](https://burnycoder.github.io/agentic-llm-reinforcement-learning-from-faster-grokking/), [protocol paper](paper.pdf) and tests are published. [Pi checks](../results/checks/node.log) and [Python checks](../results/checks/checks.log) passed. See the [review](reviews/pilot-code.md) for what they establish. Candidate execution and policy learning remain unverified. No formal run has started.
 

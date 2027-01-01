@@ -1,0 +1,12 @@
+--- reference/method.py
++++ candidate/method.py
+@@ -58,7 +58,4 @@
+     """Apply weight decay to every parameter and warm up for ten updates."""
+-    opt = torch.optim.AdamW(model.parameters(), lr=0.001, betas=(0.9, 0.98), weight_decay=1.0)
+-    # LambdaLR initializes at index zero. The first call updates only Adam's moments.
+-    # https://docs.pytorch.org/docs/2.16/generated/torch.optim.lr_scheduler.LambdaLR.html
+-    schedule = torch.optim.lr_scheduler.LambdaLR(opt, lambda i: min(i / 10, 1.0))
+-    return opt, schedule
++    opt = torch.optim.AdamW(model.parameters(), lr=0.0001, betas=(0.9, 0.98), weight_decay=0.0)
++    return opt
+ 

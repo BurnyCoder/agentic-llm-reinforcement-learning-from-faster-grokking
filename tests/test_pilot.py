@@ -48,3 +48,15 @@ def test_recover_turn_preserves_sample_and_random_state(tmp_path):
     assert torch.equal(next_draw,torch.rand(3))
     with pytest.raises(RuntimeError,match="history"):
         resume_event(path,{"task":"submit"},generate)
+
+
+def test_missing_gpu_telemetry_is_explicit(monkeypatch):
+    """Missing auxiliary telemetry must not erase a pilot's progress or imply zero usage."""
+    import subprocess
+    from grok.__main__ import resources
+    def timeout(*args, **kwargs):
+        raise subprocess.TimeoutExpired("nvidia-smi",10)
+    monkeypatch.setattr(subprocess,"run",timeout)
+    events = []
+    resources(lambda event,**kwargs: events.append(kwargs))
+    assert events[0]["gpu"] is None and "timed out" in events[0]["gpu_error"]
