@@ -1,6 +1,6 @@
 # Experiment 1 · General-purpose edits with native Pi
 
-**Prerelease protocol · 1 January 2027.** Development checks, calibration, agent training and final evaluation are pending. [Registration](../../preregistration.md) · [Run order](../../runs.md) · [Setup](../../../docs/reproduction.md) · [Decisions](learnings.md)
+**Development · 1 January 2027.** [Timing calibration](../../measurements.md) and [short replay](../../../results/checks/replay.jsonl) complete. Policy evaluation pending. [Registration](../../preregistration.md) · [Run order](../../runs.md) · [Setup](../../../docs/reproduction.md) · [Decisions](learnings.md)
 
 ## Question and prediction
 

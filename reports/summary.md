@@ -1,6 +1,6 @@
 # Can a coding agent learn to speed up generalization in a small transformer?
 
-**Preregistered protocol · 1 January 2027 · Results pending**
+**Preregistered protocol · 1 January 2027 · [Calibration measurements](measurements.md) · Policy comparison pending**
 
 The [paper](paper.pdf) describes two learners. A small transformer learns to add pairs of numbers modulo 113. A [Qwen3.5](https://huggingface.co/Qwen/Qwen3.5-2B/tree/15852e8c16360a2fea060d615a32b45270f8a8fc) coding agent edits how that transformer learns. The experiment asks whether rewarding faster training helps the agent find better edits than the same model with frozen weights. The task follows [Nanda et al.](https://arxiv.org/pdf/2301.05217#page=3) and their [reference implementation](https://github.com/mechanistic-interpretability-grokking/progress-measures-paper/blob/23d2c64dd1f8a5ca65efaf27e15c2b2cd47dedf1/transformers.py#L437-L473).
 

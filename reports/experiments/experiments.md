@@ -6,7 +6,7 @@ The coding agent edits how a small transformer learns addition on a clock with 1
 
 | Study or comparator | Learner and intervention | Evaluation | Status |
 |---|---|---|---|
-| [01 · Pi native](experiment-01/experiment.md) | Qwen3.5 with trainable low-rank adapters edits general training code between runs | First scheduled check at 99% validation accuracy | Pilot planned |
+| [01 · Pi native](experiment-01/experiment.md) | Qwen3.5 with trainable low-rank adapters edits general training code between runs | First scheduled check at 99% validation accuracy | [Calibrated](../measurements.md) |
 | Frozen comparator for 01 | Same starting policy, native tools and search allowance, unchanged weights | Paired capped seconds on hidden scenarios | Pending |
 | Reference and [controls](../implementation.md#controls-and-ablations) | Original transformer, fixed edits, tuned methods, random search, disabled learning and shuffled labels | Separate search quality, method quality and shortcuts | Pending |
 | [02–52](../runs.md) | Independent agents vary knowledge, timing, objective, harness or interface | First crossing, earlier memorization requirement or three consecutive hits | Planned |

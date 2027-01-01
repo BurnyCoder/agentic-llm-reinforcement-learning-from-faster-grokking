@@ -1,5 +1,7 @@
 # Run matrix and ledger
 
+The [hardware checks](progress.md) and [development timing calibration](measurements.md) precede the first Pi pilot group. All formal comparisons are pending.
+
 Execution order is column-major. Each ID denotes an independent policy, starting from the same Qwen3.5 revision. Pi runs first, the custom Python harness second. Under native conditions the respective prompts and tools apply. Under matched conditions the prompt, tool schemas, implementations and formatting are shared. [Frozen design](preregistration.md) · [Detailed execution order](implementation.md)
 
 | Method and edit timing | Target | Pi native | Pi matched | Custom native | Custom matched |
