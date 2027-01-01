@@ -97,6 +97,7 @@ def episode(number,action,tools,log):
 def pi(action,tools,system,log):
     """Route a single local Pi session. HTTPServer serializes GPU calls and file edits."""
     faults = []
+    requests = []
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):
             """The structured event log supersedes the default HTTP access log."""
@@ -112,6 +113,7 @@ def pi(action,tools,system,log):
                     content, data = "application/json", json.dumps(response)
                 elif self.path == "/v1/chat/completions" and body["model"] == "qwen":
                     msg = action(body["messages"],body.get("tools",[]))
+                    requests.append(body["model"])
                     content, data = "text/event-stream", stream(msg)
                 else:
                     raise ValueError("Unexpected route")
@@ -140,6 +142,8 @@ def pi(action,tools,system,log):
         raise faults[0]
     if proc.returncode or json.loads(proc.stdout)["done"] != (tools.submitted is not None):
         raise RuntimeError(f"Pi session failed: {proc.stderr[-1200:]}")
+    if json.loads(proc.stdout)["calls"] != len(requests):
+        raise RuntimeError("Pi and the inference broker recorded different call counts")
 
 
 def stream(msg):
