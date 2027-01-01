@@ -1,5 +1,5 @@
 // Protocol snapshot. Rebuild the text, vector diagrams and pending table together
-// with "typst compile reports/paper.typ reports/paper.pdf" from the repository root.
+// with "typst compile --root . reports/paper.typ reports/paper.pdf" from the repository root.
 #let author = "Libor “Burny” Burian"
 #let title = [Can a coding agent learn to speed up generalization in a small transformer?]
 #let reports = "https://github.com/BurnyCoder/agentic-llm-reinforcement-learning-from-faster-grokking/blob/main/reports/"
@@ -33,7 +33,7 @@
 #let note(body) = block(width: 100%)[#text(9.4pt, fill: ink, body)]
 #let label(body) = text(9pt, fill: teal, weight: "bold", body)
 
-#label[STUDY PROTOCOL   /   REINFORCEMENT LEARNING   /   RESULTS PENDING]
+#label[STUDY PROTOCOL   /   REINFORCEMENT LEARNING   /   PILOT CALIBRATION]
 #v(4pt)
 #text(23pt, weight: "bold", title)
 #v(5pt)
@@ -42,7 +42,7 @@
 #link("mailto:burian.lib@gmail.com")[burian.lib\@gmail.com] #h(1fr) 1 January 2027
 #line(length: 100%, stroke: 1pt + ink)
 
-*Abstract.* A coding agent can edit how a transformer learns modular addition. Can reinforcement learning teach it to find faster methods than the same agent with frozen weights? We propose a paired comparison in which both agents may try edits before submitting one method. A separate evaluator times the toy model’s training until its first 99% validation result. Failures incur the full time allowance. We distinguish early generalization from a delayed transition after memorization and measure the cost of the agent separately. This protocol reports no model outcomes.
+*Abstract.* A coding agent can edit how a transformer learns modular addition. Can reinforcement learning teach it to find faster methods than the same agent with frozen weights? We propose a paired comparison in which both agents may try edits before submitting one method. A separate evaluator times the toy model’s training until its first 99% validation result. Failures incur the full time allowance. We distinguish early generalization from a delayed transition after memorization and measure the cost of the agent separately. We report timing calibration. The policy comparison remains open.
 
 = Motivation and related work
 
@@ -138,7 +138,7 @@ Define seconds saved as $D = C_"frozen" - C_"trained"$. Report the mean and a 95
 
 For approximate 80% power at two-sided 5%, target $max(30, ceil(((1.96 + 0.84) s / (0.1 B))^2))$ pairs, rounded up to even. Estimate $s$ from the first two candidate slots of each of ten independent development groups, with a floor of $0.25 B$. Use $s = B$ if fewer pairs exist. Without a complete timing pair, remain in feasibility. Divide the evaluation reserve by the largest observed pair duration and round down to even. A shortfall makes intervals exploratory.
 
-== Results pending
+== Policy comparison pending
 
 #note[*Table 2.* Planned comparisons for Experiment 1. Blank entries mean unmeasured. Report successful attempts over all attempts, mean capped seconds and paired savings versus frozen Qwen where comparable. Separate diagnostic failures from the efficacy comparison.]
 #{
@@ -159,6 +159,26 @@ For approximate 80% power at two-sided 5%, target $max(30, ceil(((1.96 + 0.84) s
 *Limitations and conclusion.* The #link(reports + "implementation.md")[controls and ablations] probe search effort, prior knowledge and whether learning is necessary. A gain could reflect cheaper updates or fewer updates. Report both, alongside full cost, timing noise, reverse-pair overlap and cumulative success curves. New seeds reuse the same arithmetic table. The interval is conditional on one trained policy and cannot establish robustness to policy seeds, transfer or a mechanism. Neither benefit nor harm has been established.
 
 *Appendix · Scope.* The #link(reports + "runs.md")[52-policy matrix] crosses Pi and Python with native and matched interfaces. Each column has three knowledge levels, two edit timings, two main endpoints and one sustained follow-up. Later studies examine journals, transfer and live edits with the timer paused. Finish one policy and its controls before proceeding. Keep incomplete comparisons unranked.
+
+#pagebreak()
+= Development checks
+
+#let cap = json("../results/calibration.json")
+#let checks = json("../docs/data.json").events.filter(e => e.phase == "calibration" and e.update == 400)
+The #link(reports + "measurements.md")[local calibration] used the unedited transformer on fresh splits. The registered rule set the development allowance to *#cap.budget seconds*. Time excludes the discarded warmup, validation, process setup and tool calls.
+
+#table(
+  columns: (auto, auto, 1fr, 1fr, 1fr),
+  align: center,
+  table.header([Set], [Sample], [Training seconds], [Train accuracy], [Validation]),
+  ..checks.map(e => (
+    str(e.attempt + 1), str(e.sample), str(calc.round(e.seconds, digits: 4)),
+    str(calc.round(100 * e.train, digits: 2)) + "%", str(calc.round(100 * e.validation, digits: 2)) + "%",
+  )).flatten()
+)
+#note[*Table 3.* Accuracy at 400 updates. Each run shows memorization on training pairs while validation accuracy stays low at the last recorded check. We stopped at a fixed calibration horizon. A later transition is unobserved.]
+
+The [Qwen] text policy passed a #link(reports.replace("reports/", "results/checks/replay.jsonl"))[short action replay] and gradient check after correcting turn termination and disabling optional Hub kernels. This validates only a short response to a scripted history. It cannot establish agreement on full coding trajectories, verify a policy update or estimate gains from reinforcement learning.
 
 #line(length: 100%, stroke: 0.5pt + rule)
 #note[*AI statement.* Codex wrote this codebase and paper. A human provided the exact specification that Codex executed. Human cleanup and rewriting are in progress.]

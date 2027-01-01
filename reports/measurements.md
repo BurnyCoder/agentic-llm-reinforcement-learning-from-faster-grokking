@@ -1,0 +1,21 @@
+# Reference transformer timing calibration
+
+**Training allowance for development · 834 seconds.** This calibration measures the unedited transformer. It produces no agent rewards, scored attempts or completed experiments.
+
+The [registered rule](preregistration.md#pilot-and-locking-rule) accepts a set when the longest duration divided by the shortest is at most 1.25. Multiply the accepted median by 200 and round up to the next whole second if needed. The calculation uses unrounded durations.
+
+| Set | Median seconds | Max/min | Decision |
+|---:|---:|---:|:---|
+| [1](../results/calibration.jsonl#L53) | 4.168344 | 1.193167× | accepted |
+
+Each sample links to its [raw snapshots](../results/calibration.jsonl). Accuracy is measured after 400 full-batch updates. The [worker](../src/grok/task/worker.py) resets PyTorch peak allocation after warmup. Peak MiB is the largest reported tensor allocation in that worker, including any preceding evaluation after the reset. Total device memory use can be higher.
+
+| Set | Sample | Training seconds | Train accuracy | Validation accuracy | Peak MiB |
+|---:|:---|---:|---:|---:|---:|
+| 1 | [1](../results/calibration.jsonl#L2-L18) | 4.541302 | 100.00% | 4.09% | 213.13 |
+| 1 | [2](../results/calibration.jsonl#L19-L35) | 4.168344 | 100.00% | 3.18% | 213.13 |
+| 1 | [3](../results/calibration.jsonl#L36-L52) | 3.806091 | 100.00% | 4.54% | 213.13 |
+
+[Recorded cap and durations](../results/calibration.json) · [Calibration code](../src/grok/runner.py) · [Public curves](../docs/data.json)
+
+Regenerate this report and the public curves with `uv run --frozen python scripts/measurements.py`.

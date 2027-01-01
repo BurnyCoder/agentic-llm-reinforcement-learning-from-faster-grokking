@@ -1,0 +1,5 @@
+{"time": "2027-01-01T00:09:21.852918+00:00", "experiment": 1, "event": "loading", "model": "Qwen/Qwen3.5-2B", "revision": "15852e8c16360a2fea060d615a32b45270f8a8fc", "device": "cuda:0", "message": "qwen_loading Qwen/Qwen3.5-2B"}
+{"time": "2027-01-01T00:09:26.203100+00:00", "experiment": 1, "event": "loading", "model": "Qwen/Qwen3.5-2B", "trainable": 417792, "allocated_mib": 3590.912109375, "message": "qwen_ready Qwen/Qwen3.5-2B"}
+{"time": "2027-01-01T00:09:26.269937+00:00", "experiment": 1, "event": "prompt", "content": "<|im_start|>user\nApply the edit.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n<function=edit>\n<parameter=code>\ndef f():\n    return \"a b\"\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nApplied.\n</tool_response><|im_end|>\n<|im_start|>user\nReply only with OK.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"}
+{"time": "2027-01-01T00:09:38.809704+00:00", "experiment": 1, "event": "response", "content": "OK"}
+{"time": "2027-01-01T00:09:39.098676+00:00", "experiment": 1, "event": "replay", "max_difference": 1.1762604117393494e-06, "tokens": 2}
