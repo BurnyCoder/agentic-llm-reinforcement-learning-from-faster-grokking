@@ -16,11 +16,15 @@ def test_static_release_has_only_reviewed_measurements():
     assert set(data) == {"events", "completed"}
     assert all(1 <= i <= 52 for i in data["completed"])
     fields = {"time", "experiment", "event", "train", "validation", "seconds", "loss",
-              "elapsed", "update", "reward", "status"}
+              "elapsed", "update", "reward", "status", "phase", "peak_mib",
+              "attempt", "sample", "budget", "spread"}
     for row in data["events"]:
         assert row["event"] in {"snapshot", "outcome"}
         assert set(row) <= fields
         assert 1 <= row["experiment"] <= 52
+        if row.get("phase") == "calibration":
+            assert row["event"] == "snapshot" and "reward" not in row
+            assert 0 <= row["attempt"] <= 1 and 1 <= row["sample"] <= 3
 
 
 def test_latest_file_preserves_every_valid_record(tmp_path):

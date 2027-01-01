@@ -74,7 +74,13 @@ let selected = 1, view = "accuracy", live = false, following = true, paused = fa
 let events = [], completed = new Set(), publicData = {completed: [], events: []};
 let focusedEvent = null;
 const idsFor = id => events.filter(e => Number(e.experiment) === id);
-const state = id => completed.has(id) ? "Complete" : idsFor(id).length ? "Recorded" : "Pending";
+const isCalibration = row => row.event === "snapshot" && row.phase === "calibration";
+function state(id) {
+  if (completed.has(id)) return "Complete";
+  const rows = idsFor(id);
+  if (rows.some(isCalibration) && !rows.some(e => e.event === "outcome")) return "Calibration";
+  return rows.length ? "Recorded" : "Pending";
+}
 const matches = (id, value) => !byId(id).value || byId(id).value === value;
 
 function choose(id, clear = false) {
@@ -116,7 +122,7 @@ function grid() {
     tr.append(th);
     for (const c of cols) {
       const id = row.ids[c], td = field("td"), status = state(id);
-      const button = field("button", number(id), status.toLowerCase());
+      const button = field("button", number(id), status === "Calibration" ? "pending" : status.toLowerCase());
       button.id = "experiment-" + id;
       button.setAttribute("aria-label", "Experiment " + id + ", " + harnesses[c] + " " + modes[c] + ", " + status);
       button.setAttribute("aria-pressed", String(selected === id));
@@ -265,7 +271,40 @@ function log(rows) {
   show(index);
 }
 
+// Calibration samples estimate the clock allowance. None of these rows are agent outcomes.
+function showCalibration(rows, snapshots) {
+  const context = byId("context");
+  byId("monitor-title").textContent = "Reference calibration · " + number(selected);
+  context.textContent = "Training the unedited transformer to set the time allowance. No agent score. ";
+  const samples = rows.filter(e => isCalibration(e) && e.update === 400);
+  const cap = rows.findLast(e => e.event === "cap")?.budget ?? samples.at(-1)?.budget;
+  if (finite(cap)) context.append("Development allowance " + cap + " s. ");
+  if (samples.length) {
+    const table = field("table"), header = field("tr");
+    for (const name of ["Set", "Sample", "Seconds", "Train", "Validation", "Peak MiB", "Max/min"]) {
+      header.append(field("th", name));
+    }
+    table.append(header);
+    samples.forEach((s, i) => {
+      const tr = field("tr");
+      for (const v of [(s.attempt ?? Math.floor(i / 3)) + 1, s.sample ?? i % 3 + 1,
+        s.seconds.toFixed(5), pct(s.train), pct(s.validation), s.peak_mib?.toFixed(2) ?? "—",
+        finite(s.spread) ? s.spread.toFixed(4) + "×" : "—"]) tr.append(field("td", v));
+      table.append(tr);
+    });
+    const wrap = field("div", undefined, "scroll");
+    wrap.append(table);
+    context.after(wrap);
+    wrap.id = "calibration-table";
+    wrap.append(field("p", "After 400 updates per sample. Max/min compares the slowest with the "
+      + "fastest sample in a set. Ratios above 1.25 require a repeat. Curves show the latest sample.", "note"));
+  }
+  const latest = snapshots.at(-1);
+  return ["Peak allocation", finite(latest.peak_mib) ? latest.peak_mib.toFixed(2) + " MiB" : "—"];
+}
+
 function monitor() {
+  byId("calibration-table")?.remove();
   const rows = idsFor(selected), snapshots = latestCurve(rows);
   const outcomes = rows.filter(e => e.event === "outcome");
   const sample = snapshots.at(-1), last = outcomes.at(-1);
@@ -276,12 +315,21 @@ function monitor() {
     + (last ? " · Last outcome " + last.status + " · Total elapsed " + seconds(last.elapsed) : "");
   const metrics = byId("metrics");
   metrics.replaceChildren();
+  const calibration = sample && isCalibration(sample) && !outcomes.length;
+  const right = calibration ? showCalibration(rows, snapshots)
+    : ["Last reward", finite(last?.reward) ? last.reward.toFixed(4) : "—"];
   for (const [name, value] of [["Train accuracy", pct(sample?.train)], ["Validation", pct(sample?.validation)],
-    ["Training time", seconds(sample?.seconds ?? last?.seconds)],
-    ["Last reward", finite(last?.reward) ? last.reward.toFixed(4) : "—"]]) {
+    ["Training time", seconds(sample?.seconds ?? last?.seconds)], right]) {
     const div = field("div");
     div.append(field("span", name), field("strong", value));
     metrics.append(div);
+  }
+  document.querySelector('[data-chart="reward"]').hidden = Boolean(calibration);
+  if (calibration && view === "reward") {
+    view = "accuracy";
+    for (const tab of document.querySelectorAll("[data-chart]")) {
+      tab.setAttribute("aria-pressed", String(tab.dataset.chart === view));
+    }
   }
   plot(snapshots, outcomes);
   byId("stream").hidden = !live;

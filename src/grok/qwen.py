@@ -55,8 +55,11 @@ class Qwen:
             raise RuntimeError(f"Incomplete text checkpoint {info!r}")
         if any(p.device != self.device for p in base.parameters()) or base.dtype != torch.bfloat16:
             raise RuntimeError("Policy placement or base dtype differs from the pilot")
-        if self.tokenizer.eos_token_id != base.config.eos_token_id:
-            raise RuntimeError("Tokenizer and model disagree on the stop token")
+        # Qwen chat turns end at im_end, base documents at endoftext.
+        # https://huggingface.co/Qwen/Qwen3.5-2B/blob/15852e8c16360a2fea060d615a32b45270f8a8fc/tokenizer_config.json
+        self.stop_ids = self.tokenizer.convert_tokens_to_ids(["<|im_end|>", "<|endoftext|>"])
+        if self.stop_ids != [self.tokenizer.eos_token_id,base.config.eos_token_id]:
+            raise RuntimeError("Unexpected Qwen turn and document delimiters")
 
         # Only full-attention layers have separate q_proj and v_proj modules.
         # https://huggingface.co/docs/peft/en/package_reference/lora
@@ -91,13 +94,12 @@ class Qwen:
             raise ValueError("No generation space left in the policy context")
         ids = prompt.unsqueeze(0).to(self.device)
         self.model.eval()
-        eos = self.tokenizer.eos_token_id
         # Transformers returns processed scores *after* temperature scaling.
         # https://github.com/huggingface/transformers/blob/v5.27.1/src/transformers/generation/utils.py#L3246-L3277
         out = self.model.generate(
             input_ids=ids, attention_mask=torch.ones_like(ids), max_new_tokens=limit,
             do_sample=True, temperature=TEMPERATURE, top_k=0, top_p=1.0,
-            eos_token_id=eos, pad_token_id=self.tokenizer.pad_token_id, use_cache=True,
+            eos_token_id=self.stop_ids, pad_token_id=self.tokenizer.pad_token_id, use_cache=True,
             return_dict_in_generate=True, output_scores=True, disable_compile=True,
         )
         chosen = out.sequences[0, prompt.numel():]
@@ -107,7 +109,7 @@ class Qwen:
             for row, token in zip(out.scores, chosen, strict=True)
         ]).cpu()
         actions = chosen.cpu()
-        visible = actions[:-1] if actions[-1].item() == eos else actions
+        visible = actions[:-1] if actions[-1].item() in self.stop_ids else actions
         text = self.tokenizer.decode(visible, skip_special_tokens=False, clean_up_tokenization_spaces=False)
         return text, (prompt, actions), sampled
 
