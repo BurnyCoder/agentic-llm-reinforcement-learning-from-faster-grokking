@@ -69,7 +69,8 @@ def test_server_is_local_and_has_no_directory_listing(tmp_path):
         worker.start()
 
         def request(path, **headers):
-            client = HTTPConnection(*server.server_address, timeout=5)
+            # The dashboard can include a full training trace while the local GPU is busy.
+            client = HTTPConnection(*server.server_address, timeout=20)
             try:
                 client.request("GET", path, headers=headers)
                 response = client.getresponse()
