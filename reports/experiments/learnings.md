@@ -1,6 +1,6 @@
 # Research decisions and open questions
 
-**Prerelease · 1 January 2027.** These decisions follow the literature and source inspection. Empirical findings will be recorded with the corresponding run evidence.
+**Development · 1 January 2027.** The [first trajectory](experiment-01/learnings.md#first-policy-trajectory) shows why the evaluator must charge the full allowance for a missing submission. Dropping this session would hide a failure in the editing loop. Initial design decisions follow.
 
 | Evidence | Decision | What still needs to be measured |
 |---|---|---|

@@ -23,6 +23,8 @@ flowchart LR
 
 ## What would show learning?
 
+**First Pi session** · The agent edited the optimizer twice and ended without submitting. The [trajectory review](reports/experiments/experiment-01/learnings.md#first-policy-trajectory) links both code changes and errors. The [development table](reports/measurements.md) includes the failed session at full cost. The policy comparison is pending.
+
 **First hardware checks** · The [calibration table](reports/measurements.md) shows that the reference transformer classified every training pair correctly after 400 updates on each split, while validation accuracy stayed below 5% at that check. The [Qwen replay trace](results/checks/replay.jsonl) covers a short response to a scripted edit history. Neither check measures an improvement from reinforcement learning.
 
 Experiment 1 compares a trained and frozen [Qwen3.5](https://huggingface.co/Qwen/Qwen3.5-2B) inside [Pi](https://pi.dev/) using equal search budgets. They edit code between runs using general-purpose methods. For a held-out pair of episodes, subtract the trained policy's capped transformer seconds from the frozen policy's. Count failures at the full cap and show the failed attempts. A shorter time in successful trials alone could conceal more failures.
