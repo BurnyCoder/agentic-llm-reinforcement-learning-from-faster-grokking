@@ -180,7 +180,8 @@ def pilot(path, budget):
     report = [
         "", "## Development pilot · Experiment 1", "",
         f"[Reviewed records](../results/pilot.jsonl) cover {len(episodes)} distinct slots, "
-        f"{len(results)} scored outcomes and {sum(steps.values())} reported optimizer steps. "
+        f"{len(results)} scored outcome{'s' if len(results) != 1 else ''} and "
+        f"{sum(steps.values())} reported optimizer step{'s' if sum(steps.values()) != 1 else ''}. "
         "Repeated cached slots count once. Missing outcomes carry no inferred reward. "
         "Only scored runs with a recorded outcome contribute curves. "
         "These development observations cannot establish an improvement over the frozen policy.",

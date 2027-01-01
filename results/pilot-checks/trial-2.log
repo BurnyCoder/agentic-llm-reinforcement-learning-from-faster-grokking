@@ -1,0 +1,12 @@
+Invalid trial: Traceback (most recent call last):
+  File "/work/worker.py", line 138, in <module>
+    serve(output)
+  File "/work/worker.py", line 105, in serve
+    train(*fresh_state(initial), 25)
+  File "/work/worker.py", line 84, in train
+    loss = method.step(model, opt, scheduler, x, y)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/method.py", line 70, in step
+    scheduler.step()
+    ^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'step'

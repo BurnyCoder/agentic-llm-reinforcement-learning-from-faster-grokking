@@ -810,6 +810,19 @@
       "validation": 0.04541895066562255,
       "spread": 1.193166990815975,
       "budget": 834
+    },
+    {
+      "event": "outcome",
+      "phase": "score",
+      "experiment": 1,
+      "attempt": 0,
+      "sample": 1,
+      "time": "2027-01-01T00:28:44.350402+00:00",
+      "seconds": 0,
+      "status": "no_submission",
+      "reward": 0.0,
+      "budget": 834,
+      "elapsed": 69.46141198899932
     }
   ]
 }

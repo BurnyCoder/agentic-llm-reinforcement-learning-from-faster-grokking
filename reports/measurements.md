@@ -1,4 +1,6 @@
-# Reference transformer timing calibration
+# Measurements
+
+## Reference transformer timing calibration
 
 **Training allowance for development · 834 seconds.** This calibration measures the unedited transformer. It produces no agent rewards, scored attempts or completed experiments.
 
@@ -19,3 +21,12 @@ Each sample links to its [raw snapshots](../results/calibration.jsonl). Accuracy
 [Recorded cap and durations](../results/calibration.json) · [Calibration code](../src/grok/runner.py) · [Public curves](../docs/data.json)
 
 Regenerate this report and the public curves with `uv run --frozen python scripts/measurements.py`.
+
+
+## Development pilot · Experiment 1
+
+[Reviewed records](../results/pilot.jsonl) cover 2 distinct slots, 1 scored outcome and 0 reported optimizer steps. Repeated cached slots count once. Missing outcomes carry no inferred reward. Only scored runs with a recorded outcome contribute curves. These development observations cannot establish an improvement over the frozen policy.
+
+| Slot | Status | Training seconds | Capped seconds | Reward |
+|---:|:---|---:|---:|---:|
+| [0](../results/pilot.jsonl#L4) | no_submission | 0.000000 | 834.000000 | 0.000000 |
