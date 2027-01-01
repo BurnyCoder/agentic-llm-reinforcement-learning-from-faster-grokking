@@ -4,6 +4,8 @@
 
 The first development session ended without a submission. Its [two failed edits](experiments/experiment-01/learnings.md#first-policy-trajectory) reveal an interface mismatch between the optimizer and the method that calls it. This observation alone cannot estimate agent performance.
 
+The second submission [reached the target](measurements.md#first-successful-pilot-submission) with no executable change. It provides an example of delayed generalization and shows why reward alone cannot demonstrate that the agent found a better method.
+
 The [paper](paper.pdf) describes two learners. A small transformer learns to add pairs of numbers modulo 113. A [Qwen3.5](https://huggingface.co/Qwen/Qwen3.5-2B/tree/15852e8c16360a2fea060d615a32b45270f8a8fc) coding agent edits how that transformer learns. The experiment asks whether rewarding faster training helps the agent find better edits than the same model with frozen weights. The task follows [Nanda et al.](https://arxiv.org/pdf/2301.05217#page=3) and their [reference implementation](https://github.com/mechanistic-interpretability-grokking/progress-measures-paper/blob/23d2c64dd1f8a5ca65efaf27e15c2b2cd47dedf1/transformers.py#L437-L473).
 
 ## What counts as a success?

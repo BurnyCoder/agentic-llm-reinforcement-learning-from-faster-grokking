@@ -184,5 +184,10 @@ The Qwen text policy passed a #link(reports.replace("reports/", "results/checks/
 
 The #link(reports + "experiments/experiment-01/learnings.md")[first coding session] changed AdamW and removed the scheduler. Its first trial failed because the caller expected a pair. The repair returned a pair containing a null scheduler, which the training step still tried to advance. The agent inspected the code again and exhausted the call allowance without submitting. Its capped cost equals the entire allowance. This is a feasibility observation before policy optimization. The interruption for code review makes its end-to-end duration unsuitable for forecasting.
 
+== Second Pi session
+
+#align(center, image("../docs/first-crossing.svg",width: 76%))
+#note[*Figure 3.* Accuracy across training time on the first successful submission. Each point comes from a scheduled evaluation. The #link(reports + "measurements.md")[measurement table] includes the check just before the crossing. The submitted program duplicated a comment. Its executable code is unchanged. The reward cannot establish an algorithmic improvement.]
+
 #line(length: 100%, stroke: 0.5pt + rule)
 #note[*AI statement.* Codex wrote this codebase and paper. A human provided the exact specification that Codex executed. Human cleanup and rewriting are in progress.]
