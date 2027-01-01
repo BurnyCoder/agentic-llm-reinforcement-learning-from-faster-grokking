@@ -31,3 +31,20 @@ def test_review_and_seeds(tmp_path):
     with pytest.raises(PermissionError):
         eligibility(REFERENCE+"\nprint(0)",tmp_path)
     assert list(tmp_path.glob("*.py"))
+
+
+def test_recover_turn_preserves_sample_and_random_state(tmp_path):
+    """A changed prompt must fail instead of creating a second candidate."""
+    from grok.pilot import resume_event
+    path = tmp_path / "turn.pt"
+    initial = torch.get_rng_state()
+    def generate():
+        return torch.rand(3)
+    sample = resume_event(path,{"task":"edit"},generate)
+    next_draw = torch.rand(3)
+    torch.set_rng_state(initial)
+    same = resume_event(path,{"task":"edit"},lambda: pytest.fail("drew again"))
+    assert torch.equal(sample,same)
+    assert torch.equal(next_draw,torch.rand(3))
+    with pytest.raises(RuntimeError,match="history"):
+        resume_event(path,{"task":"submit"},generate)

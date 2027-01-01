@@ -103,6 +103,23 @@ def eligibility(source, folder):
     raise PermissionError(f"Review {digest}.py before execution")
 
 
+def resume_event(path, request, produce):
+    """Reconstruct a paused session without drawing another sample or changing trial feedback."""
+    signature = sha256(json.dumps(request,ensure_ascii=False).encode()).hexdigest()
+    if path.exists():
+        prior = torch.load(path, map_location="cpu", weights_only=True)
+        if signature != prior["signature"]:
+            raise RuntimeError("Recovered history differs from the original request")
+        torch.set_rng_state(prior["cpu"])
+        if prior["cuda"] is not None:
+            torch.cuda.set_rng_state(prior["cuda"])
+        return prior["value"]
+    value = produce()
+    atomic(path,dict(signature=signature,value=value,cpu=torch.get_rng_state(),
+                     cuda=torch.cuda.get_rng_state() if torch.cuda.is_initialized() else None))
+    return value
+
+
 def collect(policy, group, index, budget, directory, log):
     """Never expose scored feedback to an agent. Retain all calls, including errors."""
     slot = group*4 + index
@@ -110,16 +127,18 @@ def collect(policy, group, index, budget, directory, log):
     torch.manual_seed(300000 + slot)
     calls = []
     review = Path(".local/reviewed")
+    history = directory / f"{index}.history"
     last = {}
 
     def record(event, **fields):
         last.update(fields)
         log(event, **fields)
 
-    def trial(source):
+    def measure(source):
         """One short development trace, never a hidden-score query."""
         try:
-            eligibility(source, review)
+            eligibility(source,review)
+            last.clear()
             torch.cuda.empty_cache()
             run_method(source, *development(slot, tools.trials-1), budget, record,
                        max_updates=400, phase="trial")
@@ -127,16 +146,25 @@ def collect(policy, group, index, budget, directory, log):
         except CandidateError as exc:
             return f"Invalid trial: {exc}"
 
+    def trial(source):
+        """A missing decision interrupts the session before saving any trial response."""
+        key = history / f"trial-{tools.trials}.pt"
+        return resume_event(key, [slot,source,budget],lambda: measure(source))
+
     def action(messages, specs):
         """Keep exact token IDs rather than re-tokenizing reconstructed histories."""
-        log("request", messages=messages, tools=specs)
+        key = history / f"turn-{len(calls)}.pt"
+        log("request", messages=messages, tools=specs,cached=key.exists())
         try:
-            raw, call, logp = policy.generate(normalize(messages), specs)
+            raw, call, logp = resume_event(key, [slot,messages,specs],
+                                           lambda: policy.generate(normalize(messages), specs))
         except ValueError as exc:
             if "No generation space" not in str(exc):
                 raise
             log("context_limit", reason=str(exc))
             return dict(role="assistant",content="")
+        if call[1].numel() != logp.numel() or not torch.isfinite(logp).all():
+            raise RuntimeError("Missing or invalid action probabilities")
         calls.append((call,logp))
         msg = parse(raw, len(calls))
         log("response", raw=raw, **msg)

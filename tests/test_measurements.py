@@ -93,3 +93,69 @@ def test_reject_inconsistent_or_private_input_before_writing(tmp_path, problem):
         publish(tmp_path)
     assert not (tmp_path / "docs/data.json").exists()
     assert not (tmp_path / "reports/measurements.md").exists()
+
+
+def pilot_trace(root):
+    """A development trial plus one scored hit and a resumed no-submission slot."""
+    _, calibration = fixture(root)
+    header = dict(time=calibration[0]["time"], experiment=1)
+    session = dict(header, event="episode", group=0, index=0, cached=False)
+    trial = [dict(row, phase="trial") for row in calibration[1:3]]
+    score = [dict(row, phase="score") for row in calibration[1:18]]
+    score[-1].update(validation_correct=8850, validation=8850 / 8939)
+    hit = dict(header, event="outcome", slot=0, status="hit", seconds=1., capped=1., reward=1 - 1 / 225)
+    failure = dict(header, event="outcome", slot=1, status="no_submission", seconds=0., capped=225, reward=0.)
+    return [session, *trial, *score, hit, dict(session, cached=True), dict(session, index=1), failure]
+
+
+def run_publication(root, rows):
+    """Write only the reviewed event subset as supplied by the pilot release."""
+    (root / "results/pilot.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    publish(root)
+    data = json.loads((root / "docs/data.json").read_text(encoding="utf-8"))
+    assert data["completed"] == []
+    return [row for row in data["events"] if row["phase"] != "calibration"]
+
+
+def test_pilot_interruption_and_resumed_scores(tmp_path):
+    rows = pilot_trace(tmp_path)
+    assert run_publication(tmp_path, rows[:8]) == []  # Interrupted during a score.
+    report = tmp_path / "reports/measurements.md"
+    assert "0 scored" in report.read_text(encoding="utf-8")
+    published = run_publication(tmp_path, rows)
+    assert len(published) == 19 and all(row["phase"] == "score" for row in published)
+    assert [row["status"] for row in published if row["event"] == "outcome"] == ["hit", "no_submission"]
+    assert "2 scored" in report.read_text(encoding="utf-8")
+    assert run_publication(tmp_path, rows) == published
+
+
+def test_group_and_cached_slots(tmp_path):
+    rows = pilot_trace(tmp_path)
+    episode, failure = rows[-2:]
+    for i in range(2, 4):
+        rows.extend([dict(episode, index=i), dict(failure, slot=i)])
+    rows.extend(dict(episode, cached=True, index=i) for i in range(4))
+    rows.append(dict(event="group", experiment=1, group=0, changed=True,
+                     rewards=[1 - 1 / 225, 0., 0., 0.]))
+    published = run_publication(tmp_path, rows)
+    assert sum(e["event"] == "outcome" for e in published) == 4
+    rows[-1]["rewards"][0] = 0.
+    with pytest.raises(ValueError):
+        run_publication(tmp_path, rows)
+
+
+@pytest.mark.parametrize("problem", ["reward", "capped", "seconds", "counts", "threshold", "clock", "private"])
+def test_reject_inconsistent_pilot(tmp_path, problem):
+    rows = pilot_trace(tmp_path)
+    if problem in {"reward", "capped", "seconds"}:
+        rows[-4][problem] = 0.5
+    elif problem == "threshold":
+        rows[-5].update(validation_correct=8849, validation=8849 / 8939)
+    elif problem == "counts":
+        rows[-5]["train_correct"] -= 1
+    elif problem == "clock":
+        rows[-5]["training_ns"] += 1
+    else:
+        rows.append(dict(event="prompt", messages=["PRIVATE"]))
+    with pytest.raises(ValueError):
+        run_publication(tmp_path, rows)

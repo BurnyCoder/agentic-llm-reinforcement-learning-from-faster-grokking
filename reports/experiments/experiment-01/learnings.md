@@ -1,6 +1,10 @@
-# Experiment 1 · Decisions before measurement
+# Experiment 1 · Decisions and pilot observations
 
-**1 January 2027.** No pilot findings are recorded here. These are the reasons for the initial choices and the questions to resolve in development. [Experiment protocol](experiment.md) · [Study decisions](../learnings.md)
+**1 January 2027.** [Experiment protocol](experiment.md) · [Study decisions](../learnings.md)
+
+The [calibration](../../measurements.md) reproduced the training and validation gap. The [short Qwen trace](../../../results/checks/replay.jsonl) established that we can load the agent, sample and backpropagate through a scripted example. The first [real Pi action sequence](../../../results/pilot-checks/paused.jsonl) reached an edit and trial. The agent removed the scheduler and changed the return contract. The [review](../../../results/pilot-checks/09c832c5f6aa89aa90ec7e3e00ca5aaa350b4bfcc471cd0c6e6589ada4293cfc.review) permitted isolated execution without repairing the code. No score, trial observation or policy update had occurred when review paused execution.
+
+The first implementation lacked a durable sample until submission. Preserve this interrupted run and restart the entire first development group with identical seeds. Compare its initial decoded actions to the recorded digests. The revised runner saves each completed action and trial reply with its request digest and generator state, and checks Pi's turn count. A recovery is development evidence only. Do not use partial durations in forecasts.
 
 ## Why these settings
 

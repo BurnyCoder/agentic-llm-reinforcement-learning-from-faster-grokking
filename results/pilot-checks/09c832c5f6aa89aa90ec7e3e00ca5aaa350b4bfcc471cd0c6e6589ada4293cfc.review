@@ -1,0 +1,2 @@
+accept
+General AdamW and scheduler change only. No hidden work or task-specific features in diff. Execution eligible. Single optimizer return likely violates the two-item interface. Preserve any resulting worker failure.

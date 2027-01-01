@@ -1,5 +1,7 @@
 # Progress · Experiment 1 implementation
 
+The [first Pi session](experiments/experiment-01/learnings.md) generated an edit and requested a development trial. It paused for source review before executing the edit. The reviewed change is eligible for testing. The same-seed recovery precedes any policy update.
+
 The [development pilot](../docs/reproduction.md), [training monitor](https://burnycoder.github.io/agentic-llm-reinforcement-learning-from-faster-grokking/), [protocol paper](paper.pdf) and tests are published. [Pi checks](../results/checks/node.log) and [Python checks](../results/checks/checks.log) passed. See the [review](reviews/pilot-code.md) for what they establish. Candidate execution and policy learning remain unverified. No formal run has started.
 
 The [first CUDA check](../results/checks/gpu-first.log) passed reference forward, gradient and optimizer parity and worker warmup isolation. Qwen stopped before sampling. The pinned [tokenizer](https://huggingface.co/Qwen/Qwen3.5-2B/blob/15852e8c16360a2fea060d615a32b45270f8a8fc/tokenizer_config.json) ends a turn with `<|im_end|>`. The [text configuration](https://huggingface.co/Qwen/Qwen3.5-2B/blob/15852e8c16360a2fea060d615a32b45270f8a8fc/config.json) ends a document with `<|endoftext|>`. Test both delimiters explicitly, including the final token in the sampled action. No agent trained. All 52 IDs pending. See the [run matrix](runs.md).
